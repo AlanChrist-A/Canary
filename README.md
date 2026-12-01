@@ -1,0 +1,13 @@
+# Canary
+
+**An early-warning risk engine for a paper ₹100 crore fund that holds Indian and US assets.**
+
+Every morning, Canary forecasts how much the fund could lose on its next trading day (99% VaR and 97.5% Expected Shortfall). It commits each forecast publicly before the result is known, and it tests which risk method works on years the methods never saw.
+
+> **Status:** planning complete; no code yet. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+
+**Stack (planned):** Python 3.12 · uv · Apache Iceberg on Cloudflare R2 · DuckDB · Great Expectations · Apache Airflow (Docker) · GitHub Actions · PySpark · LightGBM · GARCH · MLflow · Streamlit
+
+**Disclaimer:** this is an educational project. It uses a paper portfolio and gives no investment advice. Raw market data is not redistributed.
+
+Licence: MIT · Author: AlanChrist-A

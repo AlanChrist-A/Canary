@@ -1,0 +1,19 @@
+# Python build and cache files (made automatically, never shared)
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+# CAREFUL: secrets and keys must never be committed
+.env
+*.env
+secrets/
+# CAREFUL: raw licensed market data stays private (only results/ is public)
+data/
+*.parquet
+# Local tool state (MLflow runs, Airflow logs, Spark scratch)
+mlruns/
+mlflow.db
+airflow/logs/
+spark-warehouse/
+.local/
