@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-01 · **Status:** Accepted
 
-**Decision:** The main sources are NSE bhavcopy, NSE Indices, Tiingo, Treasury.gov / FRED and FBIL / RBI. yfinance is a second copy of prices, compared each day. Mismatches beyond the tolerance are stored and raise an alert, and they are never silently fixed.
+**Decision:** The main sources are NSE bhavcopy, NSE Indices, Tiingo, Treasury.gov / FRED and the ECB reference rates (see ADR 0012). yfinance is a second copy of prices, compared each day. Mismatches beyond the tolerance are stored and raise an alert, and they are never silently fixed.
 
 **Why:** Official sources have clearer terms. A cross-source check is a real bank data-quality control.
 

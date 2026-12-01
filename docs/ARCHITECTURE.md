@@ -16,7 +16,7 @@
 **The problem it solves:** every trading bank has to answer "how much could we lose on a bad day?" every morning, and regulators check whether those answers were right. That needs clean multi-market data, careful statistics and proof that the forecasts work.
 
 **What makes it different from the many public VaR projects:**
-1. **A fair contest.** Six methods are compared using walk-forward tests on 2010-2024. A final test window (Jan 2025 to Nov 2026) stays locked until the end and is opened only once.
+1. **A fair contest.** Six methods are compared using walk-forward tests on 2013-2024 (history starts Jan 2011). A final test window (Jan 2025 to Nov 2026) stays locked until the end and is opened only once.
 2. **Sealed live forecasts.** Every morning the forecast is committed to the public repo before the loss is known. Git timestamps prove that nothing was edited after the fact.
 3. **Real bank data engineering.** Two markets, two currencies, different trading calendars, corporate actions, late data, a cross-check between two sources, and "as known on that date" history using Apache Iceberg.
 4. **An honest compute benchmark.** It measures when Spark actually beats NumPy and DuckDB, instead of assuming it does.
@@ -50,7 +50,7 @@
 5. **Idempotent pipelines.** Rerunning any day or backfill adds nothing new and changes nothing.
 6. **Money in INR.** All portfolio values are in rupees. FX conversion happens in one place only.
 7. **Raw licensed data stays private.** Raw data stays in the private R2 bucket and is never committed or published. Only computed results are public.
-8. **Tuning stays out of the test window.** Methods, window lengths and parameters are chosen using 2010-2024 data only.
+8. **Tuning stays out of the test window.** Methods, window lengths and parameters are chosen using 2011-2024 data only.
 
 ---
 
@@ -60,7 +60,7 @@
  SOURCES (official = main)                      CHECK SOURCE
  NSE bhavcopy (stocks, ETF) · NSE Indices (G-Sec) yfinance (second copy of prices)
  Tiingo (US stocks) · Treasury.gov / FRED (yields)        │
- FBIL / RBI (USD/INR) · FRED (VIX) · NSE (India VIX)      │
+ ECB (USD/INR via EUR) · FRED (VIX) · NSE (India VIX)     │
             │                                             │
             ▼                                             ▼
  ┌───────────────── INGEST (Python, idempotent) ─────────────────┐
@@ -70,7 +70,7 @@
  │          cross-source mismatch report                          │
  │ GOLD     factor returns · positions by date · hypothetical     │
  │          P&L · forecasts · backtest results                    │
- └──── Apache Iceberg tables on Cloudflare R2 (R2 Data Catalog) ──┘
+ └──── Apache Iceberg tables on Cloudflare R2 (Basin Catalog) ───┘
             │                          │
             ▼                          ▼
  RISK ENGINE (NumPy/SciPy)       EXPERIMENTS
@@ -94,7 +94,7 @@
 |---|---|
 | One INR fund across two markets [Decided] | FX risk appears naturally, and it is a realistic setup for a Bengaluru desk |
 | Iceberg [Decided] | Snapshots let us prove "what we knew on that date", which is what a fair backtest needs |
-| R2 Data Catalog [Decided] | GitHub Actions machines are wiped after each run. Both Actions and the laptop need the same tables, and R2 has no egress fees |
+| Basin Catalog, formerly R2 Data Catalog [Decided] | GitHub Actions machines are wiped after each run. Both Actions and the laptop need the same tables, and R2 has no egress fees |
 | GitHub Actions daily, Airflow for heavy jobs [Decided] | The laptop is not always on. Airflow adds a resume skill that Hammer Time (Dagster) does not show |
 | Official sources first, yfinance as a check [Decided] | Cleaner licences, plus a real bank-style data-quality control |
 | NumPy for risk maths, Spark only for the benchmark | The real data is small (about 5,000 days × 15 factors). Using Spark for it would be a rookie judgement |
@@ -109,30 +109,31 @@
 | CLI | `canary` (Typer) [Default] | One command per job: `canary ingest`, `canary backtest`, `canary daily` ... |
 | Dataframes | pandas + NumPy + SciPy [Default] | Cleaning and maths. Polars is not needed at this size |
 | Table format | Apache Iceberg via PyIceberg [Decided] | Bronze, silver and gold tables, with snapshots and time travel |
-| Catalog + storage | Cloudflare R2 + R2 Data Catalog (Iceberg REST) [Decided] | Shared tables for the laptop and Actions. Beta, billing not started yet, with 30 days' notice before charges [Verified, re-check in Phase 0] |
+| Catalog + storage | Cloudflare R2 + Basin Catalog, formerly R2 Data Catalog (Iceberg REST) [Decided] | Shared tables for the laptop and Actions. Generally available since 1 Oct 2026. Free each month: 1 million catalog operations and 10 GB of R2 storage. Needs an R2 subscription and a linked payment card [Verified 2026-12-01] |
 | SQL engine | DuckDB ≥ 1.4 (Iceberg REST attach) [Default] | Ad-hoc SQL and the Q3 benchmark. R2 has an official DuckDB example [Verified] |
 | Data quality | Great Expectations (GX Core) [Decided] | Checks on silver and gold. Failures stop the pipeline |
-| Orchestration | Apache Airflow 3.1 in Docker [Decided] | DAGs for backfill, full rebuild, weekly backtest refresh and retraining. Native Windows is unsupported, so it runs in Docker [Verified] |
+| Orchestration | Apache Airflow 3.4 in Docker (image `apache/airflow:3.4.0-python3.12`) [Decided; 3.4.0 is latest, Verified 2026-12-01] | DAGs for backfill, full rebuild, weekly backtest refresh and retraining. Native Windows is unsupported, so it runs in Docker [Verified] |
 | Daily scheduler | GitHub Actions cron `30 1 * * 2-6` (07:00 IST Tue-Sat) [Decided] | The light daily run, the sealed-forecast commit and alerts |
 | Statistics / ML | `arch` (GARCH), LightGBM, scikit-learn [Default] | Q2 volatility study |
 | Backtest tests | Our own code, checked against textbook examples [Default] | Kupiec, Christoffersen, traffic light, ES test. Writing them ourselves is the learning point |
 | Experiment tracking | MLflow, local [Decided] | Every backtest run stores its settings and scores |
-| Big compute | PySpark 4 in Docker + Iceberg Spark runtime [Decided: local first] | Q3 benchmark only [Verify version match in Phase 0] |
+| Big compute | PySpark **4.1.x** in Docker (`apache/spark:4.1.4-python3`) + `iceberg-spark-runtime-4.1_2.13:1.11.0` [Decided: local first] | Q3 benchmark only. Pinned to 4.1 because Iceberg has no runtime for PySpark 4.2+ yet (latest PySpark is 4.3.0) [Verified 2026-12-01] |
 | Dashboard | Streamlit on Community Cloud [Decided] | Read-only results plus stress shock sliders. Sleeps after 12 h with no visitors [Verified] |
 | Alerts | GitHub issue + email [Decided] | Breach, failed run, source mismatch, late data |
 | Tests | pytest + Hypothesis [Default] | Unit tests, property tests (for example ES ≥ VaR) and data tests |
 | Packaging | Docker Compose for Airflow + Spark only [Decided] | Postgres, Kafka etc. are not needed |
 | Licence | MIT [Decided] | Author AlanChrist-A only |
 
-### RAM budget [Estimate, measured in Phase 0]
+### RAM budget [Measured 2026-12-01, see results/data_sources.md]
 Free RAM today: **3.1 GB** (measured 2026-12-01). The Airflow docs recommend at least 4 GB [Verified].
 
 | Workload | Expected | Rule |
 |---|---|---|
 | Daily step (on GitHub Actions) | 0 GB on the laptop | Runs in the cloud |
 | Risk engine + backtests (Python) | ≈ 0.5-1 GB | Runs anytime |
-| Airflow standalone container | ≈ 1.5-2 GB | Start only after freeing RAM |
-| Spark local container | ≈ 1.5-3 GB | Never at the same time as Airflow |
+| Airflow standalone container | **1.17 GB idle (measured)** | Start only after freeing RAM |
+| Spark local container | **1.45 GB on 20M rows (measured)** | Never at the same time as Airflow |
+| Docker Desktop VM itself | **≈ 4.4 GB held on the laptop (measured)** | Cap it at about 3 GB with `.wslconfig` (Phase 0, needs your OK) and stop Docker after use |
 
 ---
 
@@ -143,10 +144,10 @@ Free RAM today: **3.1 GB** (measured 2026-12-01). The Airflow docs recommend at 
 |---|---|---|---|
 | NSE stocks + Nifty 50 ETF | NSE bhavcopy archive | yfinance `.NS` | Raw prices, so we adjust splits and bonuses ourselves. Redistribution is restricted [Verified: policy restricts, exact clause unread] |
 | NSE corporate actions | NSE corporate actions file | — | Needed for adjustments [Verify in Phase 0] |
-| Indian govt bond | Nifty 10 yr Benchmark G-Sec index (total return) from niftyindices.com | — | Values back to 1998 [Verified]. Automated download may be blocked [Verify in Phase 0] |
-| US stocks + S&P 500 ETF | Tiingo free API key | yfinance | Free accounts are for personal use [Verified]. Exact limits [Verify in Phase 0] |
-| US Treasury yields | Treasury.gov daily par yield curve (daily), FRED `DGS*` (history) | each other | Treasury updates Mon-Fri [Verified]. FRED may lag by a day |
-| USD/INR | FBIL reference rate (from Jul 2018), RBI reference rate (before) | yfinance `USDINR=X` | FRED's USD/INR is published only weekly, so it is unusable for a daily run [Verified] |
+| Indian govt bond | Nifty 10 yr Benchmark G-Sec index (total return) from niftyindices.com | NSE-listed G-Sec ETF (chosen in Phase 0) | Published values start **3 Jan 2011 (= 1000)** [Verified 2026-12-01]. The site form works in a browser and has data up to the same day, but sits behind bot protection, so scripted download is unconfirmed (see data_sources.md) |
+| US stocks + S&P 500 ETF | Tiingo free API key | yfinance | Free tier: 30+ years history, 500 unique symbols/month, 50 requests/hour, 1,000/day, 1 GB/month, internal use only [Verified 2026-12-01] |
+| US Treasury yields | Treasury.gov daily par yield curve (daily), FRED `DGS*` (history) | each other | On 1 Dec, Treasury already had 30 Nov while FRED stopped at 27 Nov, so Treasury is the daily source [Verified 2026-12-01] |
+| USD/INR | ECB reference rates: USD/INR = EUR/INR ÷ EUR/USD (official, daily from 2000, fixed 14:15 CET ≈ 18:45 IST) | yfinance `USDINR=X`; FBIL weekly | FRED is weekly and FBIL's public page lags about a week, so both fail a daily run [Verified 2026-12-01] |
 | Volatility features | FRED `VIXCLS`, NSE India VIX | — | Q2 features only |
 
 **yfinance:** used only as the check source. It is unofficial, rate-limited and for personal use [Verified, third-party reports]. Mismatches are flagged, never silently fixed.
@@ -161,7 +162,7 @@ Free RAM today: **3.1 GB** (measured 2026-12-01). The Airflow docs recommend at 
 **Partitioning:** by `month(trade_date)` [Default]. The data is small, so fewer, larger files are better.
 
 ### 5.3 Time and calendar rules
-- **Day T** means the Indian trading date. US data for T is the US close on the same calendar date (about 1:30-2:30 am IST on T+1). USD/INR for T is the FBIL rate from about 1:30 pm IST on T.
+- **Day T** means the Indian trading date. US data for T is the US close on the same calendar date (about 1:30-2:30 am IST on T+1). USD/INR for T is the ECB rate fixed at about 6:45 pm IST on T.
 - **Asynchronous closes:** the three prices are taken at different clock times. This slightly distorts correlations. It is a known limitation and is stated in the report.
 - **Union calendar:** a day exists if NSE **or** NYSE traded. A closed market carries its last price forward (zero return) and sets `is_carried_forward = true`.
 - **Late data:** if a source is late, the day is marked `provisional` and is recomputed at the next run. Iceberg snapshots keep both versions, so "what we knew then" stays provable.
@@ -283,12 +284,12 @@ Canary/
 | Exact single stocks and the dated 2006 source | Phase 3 |
 | Final weights | Phase 3 |
 | Pass rules, windows and benchmark sizes | Phase 4 (pre-registration) |
-| Whether niftyindices allows automated download, or a manual monthly step | Phase 0 |
+| How to fetch the G-Sec index daily: approved scripted download, or an ETF proxy with a weekly manual refresh | Phase 0 |
 | Extras order | After Phase 14 |
 
 ## 11. Main risks
 1. **Free data breaks or changes terms.** Each source is wrapped behind one small file and a check source exists. Phase 0 tests every source.
 2. **The RAM limit (3.1 GB free).** Daily work runs in the cloud, and Airflow and Spark never run together.
-3. **The R2 Data Catalog is in beta.** If it changes, PyIceberg can switch to a SQL catalog with only a config change.
+3. **Basin Catalog is a young service (GA Oct 2026).** If it changes or costs money, PyIceberg can switch to a SQL catalog with only a config change.
 4. **Statistics are new to you.** Each phase teaches only what it needs, and every test is written by us so you can explain it.
 5. **Few breaches means weak proof.** This is stated openly, and the live track record keeps growing after the project ends.

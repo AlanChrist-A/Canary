@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-01 · **Status:** Accepted
 
-**Context:** Free daily Indian government bond yields are not reliably available. The Nifty 10 yr Benchmark G-Sec index has daily values back to 1998.
+**Context:** Free daily Indian government bond yields are not reliably available. The Nifty 10 yr Benchmark G-Sec index has published daily values only from 3 Jan 2011 (verified 2026-12-01; see ADR 0011).
 
 **Decision:** The US 10-year bond is fully revalued from daily Treasury yields, with duration and convexity. The Indian bond is modelled through the G-Sec total-return index.
 
