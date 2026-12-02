@@ -1,0 +1,5 @@
+# The locked test window (ADR 0007). No result may be computed inside it
+# until `canary open-locked` runs, exactly once, in Phase 9.
+[locked]
+start = 2025-01-01  # first locked day
+end = 2026-11-30    # last locked day

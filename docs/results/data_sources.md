@@ -34,3 +34,18 @@ These are the items that were left unconfirmed when the plan was approved. Each 
 | Docker Desktop on the laptop | Free RAM **6.94 GB** without Docker, **2.56 GB** with Docker idle after the tests | The Docker VM kept about **4.4 GB** (it holds cached memory; its cap is 7.65 GB) |
 
 **Conclusion:** each container fits, but the Docker VM itself is the problem. Proposal for Phase 0: cap the VM at about 3 GB using `.wslconfig` (it needs your OK, since it is a system setting), run Airflow and Spark one at a time, and stop Docker after each run.
+
+## 4. Phase 0 results (2026-12-02)
+
+| Check | Result | Effect |
+|---|---|---|
+| Plain-script probe ([source_probe.md](source_probe.md)) | ✅ ECB, FRED. ❌ **Every NSE and NSE Indices site gives no answer to a script** (timeouts for bhavcopy old and new formats, the PR/corporate-actions zip and the index snapshot; even the home pages) | India moves to Yahoo `.NS` plus files you download in a browser (ADR 0013). We do not disguise scripts |
+| Treasury.gov | ❌ Its CSV and XML links return 404 (also in a browser). ✅ `https://home.treasury.gov/api/rates/daily_treasury_yield_curve/current.json` works by script: 1 Dec was published 1 Dec 20:46 UTC (10 yr = 5.06) | Daily source = that JSON file; history = FRED |
+| Indian bond proxy | LTGILTBEES.NS (Nifty 8-13 yr G-Sec ETF) on Yahoo from 2018-05-11; GILT5YBEES from 2021; NIF10GETF not on Yahoo | LTGILTBEES is the daily proxy; the real index comes from your weekly CSV |
+| Yahoo data quality | NIFTYBEES shown 10x too low on 19-20 Dec 2019 | 25% bad-price rule added; 2 prices dropped |
+| Iceberg (local SQLite catalog) | ✅ PyIceberg write + read, DuckDB `iceberg_scan` read: 3 rows, sum 6 both ways. Needs `py-io-impl = FsspecFileIO` on Windows | R2 Basin Catalog later, when you set up the account |
+| Spark 4.1.4 + Iceberg 1.11.0 | ✅ `scripts/spark_iceberg_check.py` in `apache/spark:4.1.4-python3`: wrote and read 3 rows, sum 6, 1 snapshot. The package must be passed at launch: `spark-submit --conf spark.jars.ivy=/tmp/.ivy --packages org.apache.iceberg:iceberg-spark-runtime-4.1_2.13:1.11.0` | Version pin confirmed |
+| Docker memory cap | `C:\Users\user\.wslconfig` `memory=3GB`; Docker now reports 3.05 GB total | Docker can no longer hold 4+ GB of laptop RAM |
+| Kill-shot ([killshot.md](killshot.md)) | 3,110 test days, **56 breaches vs ~31 expected**, Kupiec p < 0.001; 250-day windows: 57% green, 32% yellow, 11% red | The pipeline works end to end. Plain HS VaR is rejected, which is the problem Canary's better methods must solve. Not a research result (Yahoo stand-in data, 2 assets) |
+
+**Still to do by you (any time before Phase 1 ends):** a Tiingo key into `.env`; a Cloudflare R2 bucket + Basin Catalog + API token into `.env`; the Nifty 10 yr G-Sec index CSV from 2011 (browser download from niftyindices.com); a handful of NSE bhavcopy files for the cross-check.

@@ -1,0 +1,42 @@
+# Project settings read by uv (installs packages) and pip.
+[project]
+name = "canary"                      # the package name
+version = "0.0.1"                    # bumped at each release
+description = "Early-warning risk engine for a paper INR 100 crore fund (India + US)"  # one-line summary
+readme = "README.md"                 # shown on package pages
+license = "MIT"                      # same as the LICENSE file
+authors = [{ name = "AlanChrist-A" }]  # the only author
+requires-python = ">=3.12,<3.13"     # we pinned Python 3.12 in the plan
+dependencies = [
+    "typer>=0.15",                   # builds the `canary` command-line tool
+    "requests>=2.32",                # downloads files over HTTP
+    "numpy>=2.1",                    # fast maths on arrays
+    "pandas>=2.2",                   # tables with dates (time series)
+    "scipy>=1.14",                   # statistics (chi-squared test in Kupiec)
+    "matplotlib>=3.9",               # charts saved as PNG
+    "yfinance>=0.2.50",              # Yahoo prices: cross-check source (and kill-shot stand-in)
+    "pyiceberg[sql-sqlite,pyarrow]>=0.12.0",  # Iceberg tables; local SQLite catalog for now
+    "duckdb>=1.4",                   # fast SQL engine that can read Iceberg
+]
+
+[project.scripts]
+canary = "canary.cli:app"            # typing `canary` runs the Typer app in cli.py
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",                   # runs the tests
+    "ruff>=0.8",                     # checks code style
+]
+
+[build-system]
+requires = ["hatchling"]             # the tool that packages our code
+build-backend = "hatchling.build"    # tells Python to use it
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/canary"]            # our code lives in src/canary
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]                # where pytest looks for tests
+
+[tool.ruff]
+line-length = 120                    # long enough for our end-of-line comments

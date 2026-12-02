@@ -1,6 +1,6 @@
 # Canary: Architecture and System Design
 
-**Status:** approved by the user on 2026-12-01. No code has been built yet.
+**Status:** approved by the user on 2026-12-01. Phase 0 done on 2026-12-02 (NSE source change: ADR 0013).
 **Rules:** follow [BUILD_RULES.md](BUILD_RULES.md). Every code file has a simple comment on every line.
 **Earlier summary:** `CC_DE_AIML/Bank Risk Engine plan.md`. Where it differs from these docs, these docs win.
 **Evidence tags:** [Decided] = chosen by you · [Verified] = checked in a primary source · [Verify in Phase 0] = must be checked before we rely on it · [Default] = my proposal, safe to change · [Estimate] = my calculation.
@@ -58,7 +58,7 @@
 
 ```
  SOURCES (official = main)                      CHECK SOURCE
- NSE bhavcopy (stocks, ETF) · NSE Indices (G-Sec) yfinance (second copy of prices)
+ Yahoo .NS (India, ADR 0013) · G-Sec CSV (by hand)  yfinance / NSE files by hand
  Tiingo (US stocks) · Treasury.gov / FRED (yields)        │
  ECB (USD/INR via EUR) · FRED (VIX) · NSE (India VIX)     │
             │                                             │
@@ -96,7 +96,7 @@
 | Iceberg [Decided] | Snapshots let us prove "what we knew on that date", which is what a fair backtest needs |
 | Basin Catalog, formerly R2 Data Catalog [Decided] | GitHub Actions machines are wiped after each run. Both Actions and the laptop need the same tables, and R2 has no egress fees |
 | GitHub Actions daily, Airflow for heavy jobs [Decided] | The laptop is not always on. Airflow adds a resume skill that Hammer Time (Dagster) does not show |
-| Official sources first, yfinance as a check [Decided] | Cleaner licences, plus a real bank-style data-quality control |
+| Official sources first, yfinance as a check [Decided]; India on Yahoo + your NSE downloads (ADR 0013) | Cleaner licences, plus a real bank-style data-quality control. NSE blocks scripts, and we do not evade that |
 | NumPy for risk maths, Spark only for the benchmark | The real data is small (about 5,000 days × 15 factors). Using Spark for it would be a rookie judgement |
 
 ---
@@ -142,15 +142,15 @@ Free RAM today: **3.1 GB** (measured 2026-12-01). The Airflow docs recommend at 
 ### 5.1 Sources [Decided plan; every row is checked in Phase 0]
 | Data | Main (official) | Check source | Notes |
 |---|---|---|---|
-| NSE stocks + Nifty 50 ETF | NSE bhavcopy archive | yfinance `.NS` | Raw prices, so we adjust splits and bonuses ourselves. Redistribution is restricted [Verified: policy restricts, exact clause unread] |
-| NSE corporate actions | NSE corporate actions file | — | Needed for adjustments [Verify in Phase 0] |
-| Indian govt bond | Nifty 10 yr Benchmark G-Sec index (total return) from niftyindices.com | NSE-listed G-Sec ETF (chosen in Phase 0) | Published values start **3 Jan 2011 (= 1000)** [Verified 2026-12-01]. The site form works in a browser and has data up to the same day, but sits behind bot protection, so scripted download is unconfirmed (see data_sources.md) |
+| NSE stocks + Nifty 50 ETF | yfinance `.NS`, adjusted, with a 25% bad-price rule (ADR 0013) | NSE bhavcopy files you download monthly in a browser | NSE sites gave no answer to scripts [Verified 2026-12-02]. Redistribution is restricted, so raw data stays private |
+| NSE corporate actions | Yahoo adjustment | NSE corporate-actions file, downloaded by you | Same NSE block [Verified 2026-12-02] |
+| Indian govt bond | Nifty 10 yr Benchmark G-Sec index (total return): CSV you download weekly from niftyindices.com | Daily proxy LTGILTBEES.NS (Yahoo, from May 2018), marked provisional | Published values start **3 Jan 2011 (= 1000)** [Verified 2026-12-01]. Scripts get no answer from the site [Verified 2026-12-02] (ADR 0013) |
 | US stocks + S&P 500 ETF | Tiingo free API key | yfinance | Free tier: 30+ years history, 500 unique symbols/month, 50 requests/hour, 1,000/day, 1 GB/month, internal use only [Verified 2026-12-01] |
-| US Treasury yields | Treasury.gov daily par yield curve (daily), FRED `DGS*` (history) | each other | On 1 Dec, Treasury already had 30 Nov while FRED stopped at 27 Nov, so Treasury is the daily source [Verified 2026-12-01] |
+| US Treasury yields | Treasury.gov `api/rates/daily_treasury_yield_curve/current.json` (daily), FRED `DGS*` (history) | each other | On 1 Dec, Treasury already had 30 Nov while FRED stopped at 27 Nov [Verified 2026-12-01]. Treasury's CSV/XML links now return 404; the JSON file works by script [Verified 2026-12-02] |
 | USD/INR | ECB reference rates: USD/INR = EUR/INR ÷ EUR/USD (official, daily from 2000, fixed 14:15 CET ≈ 18:45 IST) | yfinance `USDINR=X`; FBIL weekly | FRED is weekly and FBIL's public page lags about a week, so both fail a daily run [Verified 2026-12-01] |
 | Volatility features | FRED `VIXCLS`, NSE India VIX | — | Q2 features only |
 
-**yfinance:** used only as the check source. It is unofficial, rate-limited and for personal use [Verified, third-party reports]. Mismatches are flagged, never silently fixed.
+**yfinance:** the check source for US data, and the main source for Indian prices because NSE blocks scripts (ADR 0013). It is unofficial, rate-limited and for personal use [Verified, third-party reports]. Mismatches are flagged, never silently fixed.
 
 ### 5.2 Medallion layers (Iceberg namespaces)
 | Layer | Contents | Rules |

@@ -24,7 +24,28 @@
 | Sealed forecast | A forecast committed publicly before its result exists. |
 
 ## 3. Files and how they connect
-*(Filled in from Phase 0 onwards.)*
+
+### Phase 0 (feasibility)
+| File | What it does | Read it for |
+|---|---|---|
+| `pyproject.toml` | Lists packages; `canary = canary.cli:app` makes the `canary` command | How uv installs the project |
+| `config/locked.toml` | The locked window, 2025-01-01 to 2026-11-30 | The one place the dates live |
+| `src/canary/config.py` | Folder paths + `assert_before_lock(day)`, which raises an error for any locked date | How we stop ourselves cheating |
+| `src/canary/sources.py` | Downloads ECB rates and Yahoo prices, caches them in `data/cache/` (private) | USD/INR = (INR per EUR) / (USD per EUR) |
+| `src/canary/probe.py` | One plain request per source; writes `docs/results/source_probe.md` | Why NSE is now "by hand" (it never answers scripts) |
+| `src/canary/killshot.py` | 50/50 Nifty ETF + S&P ETF fund in INR, 99% HS VaR, Kupiec, traffic light, chart | The whole risk idea in about 150 lines |
+| `src/canary/iceberg_check.py` | Writes a 3-row Iceberg table with PyIceberg, reads it back with PyIceberg and DuckDB | What a catalog and a snapshot are |
+| `scripts/spark_iceberg_check.py` | The same round-trip inside the Spark Docker image | Spark + Iceberg version pinning |
+| `src/canary/cli.py` | Turns each function into a command | Typer basics |
+| `tests/test_phase0.py` | 12 tests: lock guard, no look-ahead, Kupiec, zones, FX maths, bad-price rule | What "correct" means for each piece |
+
+**Flow of the kill-shot:** Yahoo prices + ECB FX → drop bad prices (>25% jump) → union calendar (a day either market traded, last price carried over holidays) → daily returns → P&L = ₹100 crore × weighted return → loss = −P&L → VaR(t) = 99th percentile of the previous 250 losses (`shift(1)` = no peeking) → breach if loss > VaR → Kupiec and traffic light.
+
+**Lessons from Phase 0 (good interview stories):**
+- **Plain HS VaR fails:** 56 breaches where about 31 were expected. It reacts slowly when calm turns to storm (Feb-Mar 2020), then stays too high for a full year. Later methods (EWMA, FHS) exist to fix exactly this.
+- **Yahoo had NIFTYBEES 10x too low on 19-20 Dec 2019.** One bad price made a fake ₹450 crore day. That is why data-quality rules exist.
+- **NSE blocks scripts**, and we do not disguise them (ADR 0013).
+- **PyIceberg on Windows** needs its fsspec file reader (`py-io-impl`), because the default one breaks `E:/` paths.
 
 ## 4. How to review the code
 - Does every line have a true, simple comment?

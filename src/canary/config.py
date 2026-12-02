@@ -1,0 +1,22 @@
+"""Project paths and the locked-window guard."""  # what this file does
+
+import datetime as dt  # dates
+import tomllib  # reads .toml files (built into Python 3.11+)
+from pathlib import Path  # file paths that work on Windows and Linux
+
+ROOT = Path(__file__).resolve().parents[2]  # the repo folder (src/canary/config.py -> up two)
+DATA_DIR = ROOT / "data"  # raw downloads (private; git ignores this folder)
+LOCAL_DIR = ROOT / ".local"  # local tool state such as the Iceberg catalog (git ignores it)
+RESULTS_DIR = ROOT / "docs" / "results"  # public results we are allowed to commit
+
+
+def locked_window() -> tuple[dt.date, dt.date]:  # returns (first locked day, last locked day)
+    with open(ROOT / "config" / "locked.toml", "rb") as f:  # tomllib needs the file in binary mode
+        cfg = tomllib.load(f)["locked"]  # pick the [locked] table
+    return cfg["start"], cfg["end"]  # TOML dates are read as datetime.date already
+
+
+def assert_before_lock(day: dt.date) -> None:  # stops the program if `day` reaches the locked window
+    start, _ = locked_window()  # only the first locked day matters here
+    if day >= start:  # that day or any later one is off limits
+        raise ValueError(f"{day} is inside the locked window (starts {start}). Only `canary open-locked` may use it.")
