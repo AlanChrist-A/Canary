@@ -1,6 +1,7 @@
 """Project paths and the locked-window guard."""  # what this file does
 
 import datetime as dt  # dates
+import os  # reads environment variables
 import tomllib  # reads .toml files (built into Python 3.11+)
 from pathlib import Path  # file paths that work on Windows and Linux
 
@@ -8,6 +9,12 @@ ROOT = Path(__file__).resolve().parents[2]  # the repo folder (src/canary/config
 DATA_DIR = ROOT / "data"  # raw downloads (private; git ignores this folder)
 LOCAL_DIR = ROOT / ".local"  # local tool state such as the Iceberg catalog (git ignores it)
 RESULTS_DIR = ROOT / "docs" / "results"  # public results we are allowed to commit
+STORE_DIR = Path(os.environ.get("CANARY_STORE", LOCAL_DIR))  # Iceberg store; Docker sets its own (R2 comes later)
+
+
+def universe() -> dict:  # what the bronze layer downloads (config/universe.toml)
+    with open(ROOT / "config" / "universe.toml", "rb") as f:  # tomllib needs binary mode
+        return tomllib.load(f)  # a plain dict of the file's tables
 
 
 def locked_window() -> tuple[dt.date, dt.date]:  # returns (first locked day, last locked day)

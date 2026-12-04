@@ -30,6 +30,27 @@ def iceberg_check() -> None:  # write and read one Iceberg table
     raise typer.Exit(code=0 if result["ok"] else 1)  # non-zero exit code if it failed
 
 
+@app.command()  # `canary ingest yahoo` or `canary ingest all 2024-01-01 2024-12-31`
+def ingest(source: str, start: str = typer.Argument(None), end: str = typer.Argument(None)) -> None:  # fill bronze
+    from canary import bronze  # imported here so other commands stay fast
+
+    failed = []  # sources that had errors
+    for name in (bronze.SOURCES if source == "all" else [source]):  # one source, or every source
+        try:  # one failing source must not stop the others
+            print(name, bronze.backfill(name, start, end))  # rows added per key (0 on a rerun)
+        except RuntimeError as err:  # backfill loaded what it could, then raised
+            print("FAILED", err)  # show what is missing
+            failed.append(name)  # remember it
+    raise typer.Exit(code=1 if failed else 0)  # non-zero exit code if anything is missing (rerun to fill gaps)
+
+
+@app.command("bronze-report")  # `canary bronze-report`
+def bronze_report() -> None:  # write docs/results/bronze_counts.md
+    from canary import bronze  # imported here so other commands stay fast
+
+    print(bronze.write_report(RESULTS_DIR / "bronze_counts.md"))  # save and show the table
+
+
 @app.command()  # `canary killshot`
 def killshot() -> None:  # run the Phase 0 VaR feasibility test
     from canary import killshot as ks  # imported here so other commands stay fast

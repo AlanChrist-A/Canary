@@ -1,6 +1,6 @@
 # Canary: Implementation Plan
 
-**Status:** approved by the user on 2026-12-01. **Phase 0 done on 2026-12-02** (results in `docs/results/data_sources.md` §4). Next: Phase 1, when you say to start. Waiting on you (any time before Phase 1 ends): Tiingo key, Cloudflare R2 + Basin Catalog, the G-Sec index CSV, a few NSE bhavcopy files.
+**Status:** approved by the user on 2026-12-01. **Phase 0 done on 2026-12-02** (results in `docs/results/data_sources.md` §4). **Phase 1 done on 2026-12-04** ([row counts](results/bronze_counts.md); downloads are one file per year instead of `fetch(day)`, to avoid ~4,000 requests per symbol). Next: Phase 2. Still waiting on you: Tiingo key, Cloudflare R2 + Basin Catalog, the G-Sec index CSV, a few NSE bhavcopy files.
 **Rules:** follow [BUILD_RULES.md](BUILD_RULES.md). Every code file has a simple comment on every line, and [STUDY_GUIDE.md](STUDY_GUIDE.md) is updated every phase.
 **Order [Decided]:** the core comes first, and extras are picked one at a time after Phase 14. The project counts as finished after any core phase from 9 onwards.
 **Pace:** you manage the timeline. Each phase ends with a "✅ Done when" check.

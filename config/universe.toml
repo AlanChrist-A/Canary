@@ -1,0 +1,21 @@
+# What the bronze layer downloads. Single stocks are added here in Phase 3
+# (survivorship-safe rule); rerunning the backfill then loads only the new ones.
+
+[backfill]
+start = 2011-01-01  # history starts here (ADR 0011)
+end = 2026-11-30    # last day of the backfill (the locked window ends here too)
+
+[yahoo]
+# Prices from Yahoo: India is the main source (ADR 0013); US is a stand-in until the Tiingo key arrives.
+symbols = [
+  "NIFTYBEES.NS",   # Nifty 50 ETF (India)
+  "LTGILTBEES.NS",  # Nifty 8-13 yr G-Sec ETF: daily proxy for the Indian bond (from 2018)
+  "SPY",            # S&P 500 ETF (US)
+  "^INDIAVIX",      # India VIX: a Q2 volatility feature
+]
+
+[ecb]
+currencies = ["INR", "USD"]  # units per euro; USD/INR = INR / USD (ADR 0012)
+
+[fred]
+series = ["DGS10", "VIXCLS"]  # US 10-year yield history (%), US VIX (Q2 feature)

@@ -47,6 +47,25 @@
 - **NSE blocks scripts**, and we do not disguise them (ADR 0013).
 - **PyIceberg on Windows** needs its fsspec file reader (`py-io-impl`), because the default one breaks `E:/` paths.
 
+### Phase 1 (bronze ingest + backfill)
+| File | What it does | Read it for |
+|---|---|---|
+| `config/universe.toml` | What to download: 4 Yahoo symbols, 2 ECB currencies, 2 FRED series, and the 2011-2026 range | Adding a symbol = one line here |
+| `src/canary/catalog.py` | Opens the Iceberg catalog (`CANARY_STORE`, default `.local/`) and makes the `bronze` namespace | One store per machine; R2 later |
+| `src/canary/bronze.py` | Download → keep the raw file → SHA-256 → skip if already loaded → parse → add lineage → append to Iceberg | What "idempotent" means in code |
+| `airflow/dags/backfill.py` | The same backfill as an Airflow 3 DAG: one mapped task per source, then a report task | Dynamic task mapping, retries |
+| `tests/test_bronze.py` | Dates keep their day, blanks stay missing, rerun adds 0, empty downloads are not cached | The Phase 1 promises |
+
+**Flow:** `canary ingest all` → for each source, key and calendar year: raw file in `data/raw/<source>/` (private) → fingerprint → already in `bronze.<source>`? skip : parse + `source`, `file_hash`, `ingested_at` → one Iceberg snapshot. `canary bronze-report` writes [the row counts](results/bronze_counts.md).
+
+**Lessons from Phase 1:**
+- **One file per year, not per day.** The plan said `fetch(day)`; that is about 4,000 requests per symbol. A year per file is 16 requests and the same idempotency.
+- **Fingerprints make reruns free.** The same bytes give the same hash, so a second run adds 0 rows without comparing any data.
+- **Silent failures are the worst kind.** During a network outage Yahoo returned *nothing* instead of an error. The first version cached that empty file, so SPY looked like it had no prices after 2018. Now an empty download is never cached, and any failed year makes the run end with an error after the other years load.
+- **Busy servers say 503.** The ECB answered "temporarily unavailable" when asked too fast, so `_get` waits 5, 15, then 45 s and retries. One failing source no longer stops the others; the run just ends with exit code 1, and a rerun fills the gaps.
+- **Final run:** 8 keys, 2011-2026, 30,106 rows; a full rerun added 0 rows in under a minute. LTGILTBEES starts in mid-2018 (when the ETF listed).
+- **Airflow gets its own store**, because Iceberg writes absolute paths (`E:/...` on the laptop, `/opt/...` in Docker). R2 will be the one shared store later.
+
 ## 4. How to review the code
 - Does every line have a true, simple comment?
 - Does any code read data dated after the forecast date (look-ahead)?
@@ -57,4 +76,4 @@
 ## 5. How to change things safely
 - Settings live in `config/*.toml` and are marked `CHANGE ME`.
 - To add a risk method, add one file in `src/canary/risk/` that follows the shared interface. The backtest picks it up without other changes.
-- To add a data source, add one file in `src/canary/sources/` with the same `fetch(day)` shape.
+- To add a data source, add a fetch and a parse function in `src/canary/bronze.py`, one line in `SOURCES`, and its keys in `config/universe.toml`.
