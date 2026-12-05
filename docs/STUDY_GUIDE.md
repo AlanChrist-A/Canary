@@ -66,6 +66,23 @@
 - **Final run:** 8 keys, 2011-2026, 30,106 rows; a full rerun added 0 rows in under a minute. LTGILTBEES starts in mid-2018 (when the ETF listed).
 - **Airflow gets its own store**, because Iceberg writes absolute paths (`E:/...` on the laptop, `/opt/...` in Docker). R2 will be the one shared store later.
 
+### Phase 2 (silver)
+| File | What it does | Read it for |
+|---|---|---|
+| `src/canary/silver.py` | Bronze → USD/INR, instrument prices on the union calendar in INR, yields and VIX; ECB vs Yahoo FX check; writes Iceberg tables | The whole cleaning path in one file |
+| `src/canary/quality.py` | Great Expectations suites: no missing keys, prices > 0, one row per instrument-day, daily move under 25%, FX and yields in a plausible range | What "the data is good" means |
+| `src/canary/nse.py` | Reads NSE bhavcopy in both formats (old and UDiFF, from 8 Jul 2024), turns NSE split/bonus text into ratios, adjusts old prices | Corporate actions |
+| `tests/test_silver.py` | Formats join without a gap, a split gives a smooth series, carry-forward flags, INR maths, a duplicate fails the checks, time travel | The Phase 2 promises |
+
+**Flow:** `canary silver` → read bronze (keep the newest row per key) → `silver.fx` = INR per EUR ÷ USD per EUR → each instrument: drop prices ≤ 0 and >25% jumps (saved in `silver.price_rejects`) → union calendar → carry forward with `is_carried_forward` → × USD/INR for SPY → `silver.prices` → GX checks (stop if any fail) → write tables → `gold.source_mismatches` + [the summary](results/source_mismatches.md).
+
+**Lessons from Phase 2:**
+- **Total return, not price.** Silver uses Yahoo's Adj Close (dividends reinvested), because a fund holding the ETF really gets the dividends. The plain close is kept too.
+- **Two honest sources disagree.** ECB and Yahoo USD/INR differ by more than 0.5% on about 15% of days. Mostly timing: the ECB fixes at 14:15 CET and Yahoo uses its own close. This is why banks write down which source is "golden".
+- **A rejected price still means the market was open.** The calendar is built from every trading day, so a bad price becomes a carried-forward day, not a missing day.
+- **Iceberg time travel:** `table.scan(snapshot_id=old)` reads a table exactly as it was. Silver is rebuilt with `overwrite`, and old snapshots stay readable.
+- **NSE files:** the reader is built and tested on small sample files. Real files go in `data/manual/bhavcopy/` (licensed, never committed).
+
 ## 4. How to review the code
 - Does every line have a true, simple comment?
 - Does any code read data dated after the forecast date (look-ahead)?

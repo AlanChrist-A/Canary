@@ -51,6 +51,13 @@ def bronze_report() -> None:  # write docs/results/bronze_counts.md
     print(bronze.write_report(RESULTS_DIR / "bronze_counts.md"))  # save and show the table
 
 
+@app.command()  # `canary silver`
+def silver() -> None:  # build the silver tables from bronze (data checks must pass)
+    from canary import silver as sv  # imported here so other commands stay fast
+
+    print(sv.run(report_path=RESULTS_DIR / "source_mismatches.md"))  # build, check, write, and show the summary
+
+
 @app.command()  # `canary killshot`
 def killshot() -> None:  # run the Phase 0 VaR feasibility test
     from canary import killshot as ks  # imported here so other commands stay fast

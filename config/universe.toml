@@ -12,7 +12,14 @@ symbols = [
   "LTGILTBEES.NS",  # Nifty 8-13 yr G-Sec ETF: daily proxy for the Indian bond (from 2018)
   "SPY",            # S&P 500 ETF (US)
   "^INDIAVIX",      # India VIX: a Q2 volatility feature
+  "INR=X",          # USD/INR from Yahoo: only used to cross-check the ECB rate (Phase 2)
 ]
+
+[instruments]
+# Things the fund holds, and the currency each is priced in. Silver converts USD to INR.
+"NIFTYBEES.NS" = "INR"
+"LTGILTBEES.NS" = "INR"
+"SPY" = "USD"
 
 [ecb]
 currencies = ["INR", "USD"]  # units per euro; USD/INR = INR / USD (ADR 0012)

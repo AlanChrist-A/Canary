@@ -17,6 +17,7 @@ dependencies = [
     "yfinance>=0.2.50",              # Yahoo prices: cross-check source (and kill-shot stand-in)
     "pyiceberg[sql-sqlite,pyarrow]>=0.12.0",  # Iceberg tables; local SQLite catalog for now
     "duckdb>=1.4",                   # fast SQL engine that can read Iceberg
+    "great-expectations>=1.5",
 ]
 
 [project.scripts]

@@ -1,6 +1,6 @@
 # Canary: Implementation Plan
 
-**Status:** approved by the user on 2026-12-01. **Phase 0 done on 2026-12-02** (results in `docs/results/data_sources.md` §4). **Phase 1 done on 2026-12-04** ([row counts](results/bronze_counts.md); downloads are one file per year instead of `fetch(day)`, to avoid ~4,000 requests per symbol). Next: Phase 2. Still waiting on you: Tiingo key, Cloudflare R2 + Basin Catalog, the G-Sec index CSV, a few NSE bhavcopy files.
+**Status:** approved by the user on 2026-12-01. **Phase 0 done on 2026-12-02** (results in `docs/results/data_sources.md` §4). **Phase 1 done on 2026-12-04** ([row counts](results/bronze_counts.md); downloads are one file per year instead of `fetch(day)`, to avoid ~4,000 requests per symbol). **Phase 2 done on 2026-12-05** ([mismatch report](results/source_mismatches.md); the cross-check is ECB vs Yahoo USD/INR because Yahoo is now the main price source; the NSE bhavcopy reader is tested on sample files and joins your real files when they arrive). Next: Phase 3. Still waiting on you: Tiingo key, Cloudflare R2 + Basin Catalog, the G-Sec index CSV, a few NSE bhavcopy files.
 **Rules:** follow [BUILD_RULES.md](BUILD_RULES.md). Every code file has a simple comment on every line, and [STUDY_GUIDE.md](STUDY_GUIDE.md) is updated every phase.
 **Order [Decided]:** the core comes first, and extras are picked one at a time after Phase 14. The project counts as finished after any core phase from 9 onwards.
 **Pace:** you manage the timeline. Each phase ends with a "✅ Done when" check.
