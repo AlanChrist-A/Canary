@@ -5,3 +5,5 @@ The command adds one "Opened" line before it computes anything and refuses to ru
 
 ## Openings
 
+- Opened 2026-12-10 19:33 at commit `a516d6976b0c6926e3cfc4b5776db47b72113239`, window 2025-01-01 to 2026-11-30.
+  - Finished 2026-12-10 19:43: M4 passes the gate; keep-ML rule not met. Report: [locked_verdict.md](locked_verdict.md).

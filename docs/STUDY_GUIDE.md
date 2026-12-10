@@ -1,7 +1,7 @@
 # Canary Study Guide
 
 **What this is:** your map for learning Canary from its code. It is written in simple terms and updated at the end of every phase.
-**Status:** Phases 0-6 and 8 done; Phase 7 (daily live run) built and collecting its first 10 runs; Phase 9 (open the locked window once) next.
+**Status:** Phases 0-6, 8 and 9 done; Phase 7 (daily live run) built and collecting its first 10 runs; Phase 10 (Q3 Spark benchmark) next.
 
 ## 1. How to study this project
 1. Read [ARCHITECTURE.md](ARCHITECTURE.md) sections 1-3. They explain what Canary does and why.
@@ -56,6 +56,9 @@
 | In-sample vs out-of-sample | How well a model fits the days it learned from vs new days; flexible models look better in-sample than they are. |
 | Calibration | Turning a model's raw output into the right scale (here, log of a move into a volatility). |
 | One-sided test | Asks "is A better than B?", not "are they different?"; the keep-ML rule uses one. |
+| Holdout (locked window) | Data kept unseen until every choice is frozen, then used once to check the result honestly. |
+| Freeze by commit hash | The exact code version that produced a result, so nobody can change the method afterwards unseen. |
+| Exact binomial interval | The range of breach rates consistent with the count seen; with few days it is very wide. |
 
 ## 3. Files and how they connect
 
@@ -226,6 +229,26 @@
 - **Do not fix after looking.** Out-of-fold calibration might help, but trying it now would be tuning on the result, so it is only noted.
 - **The baseline can fail too.** M5+GARCH has the right breach count and Z2 but its breaches cluster, so it also fails the gate.
 - **Check thread settings.** LightGBM ran 20 times faster on one thread for small data, with identical trees.
+
+### Phase 9 (open the locked window once)
+| File | What it does | Read it for |
+|---|---|---|
+| `src/canary/locked.py` | Refuses a second opening or uncommitted code, logs the opening first, unlocks the guards for this run only, runs Q1 and Q2 on 2025-01 to 2026-11, writes the verdict | How a one-shot holdout test is made trustworthy |
+| `src/canary/config.py` | `OPEN`: the single switch every lock guard checks | Why no other command can read a locked day |
+| `tests/test_locked.py` | Second opening refused, dirty tree refused, guards shut by default | How to test a run-once command without running it |
+| `docs/adr/0019-locked-window-opening.md` | The Phase 9 choices, written before opening | The rules the opening followed |
+| `docs/results/locked_log.md` | One line per opening (there is exactly one) | Proof it ran once |
+| `docs/results/locked_verdict.md` | The final Q1 and Q2 answer, failures included | The project's headline result |
+
+**Flow:** `canary open-locked` → refuse if already opened or code uncommitted → log "Opened" with the commit hash → `config.OPEN = True` → `locked.*` positions and P&L through 2026-11-30 → all 7 methods and both Q2 variants walked over the window → same tests and gate → lock again → `locked_verdict.md`, `locked.forecasts`, "Finished" line in the log.
+
+**Lessons from Phase 9:**
+- **M4 held up.** The development winner (EWMA + Student-t) still passes the gate: 6 breaches in 497 days against 5.0 expected.
+- **Others changed places, and that is not a re-ranking.** M1a, M3, M5 and M6 also pass here and M1b and M2 fail on clustering; the rule asks only about M4, so nothing is re-chosen.
+- **ML still loses.** M5+LGBM breached 13 times against 5 expected and failed the gate; the locked days agree with "no gain from ML".
+- **Two years prove little.** M4's breach-rate interval is 0.44% to 2.61%, so the locked test can catch a bad method but cannot prove a good one.
+- **Log before you look.** The opening line is written before any number exists, so even a crash would count as the one opening.
+- **Dry-run on seen data.** The report code was tried on late 2024 first, so no bug could waste the single opening.
 
 ## 4. How to review the code
 - Does every line have a true, simple comment?
