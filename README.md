@@ -4,7 +4,7 @@
 
 Every morning, Canary forecasts how much the fund could lose on its next trading day (99% VaR and 97.5% Expected Shortfall). It commits each forecast publicly before the result is known, and it tests which risk method works on years the methods never saw.
 
-> **Status:** Phase 4 done: the questions, tests and pass rules are [pre-registered](docs/results/questions.md) before any backtest result. Phase 3 (portfolio and daily hypothetical P&L in INR) done. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) and the [kill-shot result](docs/results/killshot.md).
+> **Status:** Phase 5 done: risk methods M1-M6 run on one day ([table](docs/results/risk_one_day.md), [M6 convergence](docs/results/m6_convergence.png)). Phase 4 done: the questions, tests and pass rules are [pre-registered](docs/results/questions.md) before any backtest result. Phase 3 (portfolio and daily hypothetical P&L in INR) done. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) and the [kill-shot result](docs/results/killshot.md).
 
 **Try it:** `uv sync`, then `uv run canary killshot` (also `ingest all`, `bronze-report`, `silver`, `gold`, `reconcile`, `probe-sources`, `iceberg-check`, `version`). Tests: `uv run pytest`.
 

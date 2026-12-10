@@ -35,7 +35,7 @@ def ingest(source: str, start: str = typer.Argument(None), end: str = typer.Argu
     from canary import bronze  # imported here so other commands stay fast
 
     failed = []  # sources that had errors
-    for name in (bronze.SOURCES if source == "all" else [source]):  # one source, or every source
+    for name in bronze.SOURCES if source == "all" else [source]:  # one source, or every source
         try:  # one failing source must not stop the others
             print(name, bronze.backfill(name, start, end))  # rows added per key (0 on a rerun)
         except RuntimeError as err:  # backfill loaded what it could, then raised
@@ -72,6 +72,18 @@ def reconcile_cmd() -> None:  # check 10 random P&L days against Excel formulas
     check = reconcile.run(RESULTS_DIR / "pnl_reconcile.md")  # build, recalc in Excel, compare
     print(check)  # show the per-day gaps
     raise typer.Exit(code=0 if check["within_1_rupee"].all() else 1)  # non-zero exit code if any day is off
+
+
+@app.command()  # `canary risk 2024-12-30`
+def risk(as_of: str) -> None:  # all 7 method variants on one day + the M6 convergence chart
+    import datetime as dt  # dates
+
+    from canary.risk import run  # imported here so other commands stay fast
+
+    day = dt.date.fromisoformat(as_of)  # text -> date
+    print(run.run_day(day, RESULTS_DIR / "risk_one_day.md"))  # table, MLflow runs, report
+    run.convergence(day, RESULTS_DIR / "m6_convergence.png")  # chart
+    print("wrote risk_one_day.md and m6_convergence.png")  # done
 
 
 @app.command()  # `canary killshot`

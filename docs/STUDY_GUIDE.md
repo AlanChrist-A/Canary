@@ -32,6 +32,12 @@
 | Multiple testing | Run 21 tests at 5% and about one will fail by luck; Holm-Bonferroni makes each test stricter to stop that. |
 | Scoring function (FZ0) | One number that rates a VaR+ES forecast against the real loss; lower is better. |
 | Diebold-Mariano | Tests whether one method's average score is really lower than another's, or just luck. |
+| Historical Simulation | Replay the real past days on today's holdings and read the loss quantile. |
+| EWMA | A volatility average where yesterday counts 6% and older days fade by 0.94 each day. |
+| Student-t | A bell-like curve with fatter tails; fewer degrees of freedom = fatter tails. |
+| Filtered Historical Simulation | Past shocks divided by their volatility then, multiplied by today's volatility. |
+| Cholesky decomposition | Splits a covariance matrix into L·Lᵀ so random numbers can be made correlated. |
+| Component VaR | Each holding's share of total VaR; the shares add up to the total. |
 
 ## 3. Files and how they connect
 
@@ -127,6 +133,24 @@
 - **Same level for a joint score.** FZ0 needs VaR and ES at the same level, so methods also give VaR 97.5% for scoring; coverage tests still use VaR 99%.
 - **"No gain" is a valid answer.** ML is kept only if it is clearly better, so a negative Q2 result is still a result.
 - **Changes later are allowed but labelled.** Anything changed after this file is reported as post-hoc.
+
+### Phase 5 (risk methods)
+| File | What it does | Read it for |
+|---|---|---|
+| `src/canary/risk/methods.py` | M1-M6 behind one interface (`METHODS[name](as_of, positions, history)`), EWMA, t fit, component VaR, lock guard | How each method turns history into VaR and ES |
+| `src/canary/risk/run.py` | Loads gold tables, runs all 7 variants on one day, logs to MLflow, writes the table and the M6 convergence chart | Plumbing from data to report |
+| `tests/test_risk.py` | Textbook values, ES ≥ VaR, 2× holdings = 2× VaR, components add up, no look-ahead, lock guard | What "correct" means |
+| `docs/adr/0015-risk-conventions.md` | Return type, quantile rule, zero mean, EWMA start, t scaling, component method | The small choices questions.md left open |
+| `docs/results/risk_one_day.md`, `m6_convergence.png` | All methods for 2024-12-31; M6 VaR vs scenario count | The Phase 5 result |
+
+**Flow:** `canary risk 2024-12-30` → gold prices → simple returns → holdings at that close → each method → table + MLflow runs → 20 seeds × 10 sizes of M6 → chart.
+
+**Lessons from Phase 5:**
+- **One interface, many methods.** The backtest will only call `METHODS[name]`, so it can never treat one method specially.
+- **Fat tails show up.** M4 and M6 (t, ν ≈ 8) give the highest VaR 99%; the normal methods give ES 97.5% almost equal to VaR 99%.
+- **Monte Carlo needs enough scenarios.** At 1,000 scenarios seed-to-seed VaR swings about ±10%; at 100,000 it is within about 1% of the closed form.
+- **Diversifiers can have negative component VaR.** Bonds and XOM sometimes reduce total risk under HS.
+- **Guard the target day, not just the data.** A forecast made on 2024-12-31 is a forecast for a locked day, so it is refused.
 
 ## 4. How to review the code
 - Does every line have a true, simple comment?

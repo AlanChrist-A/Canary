@@ -1,6 +1,6 @@
 # Canary: Architecture and System Design
 
-**Status:** approved by the user on 2026-12-01. Phase 0 done on 2026-12-02 (NSE source change: ADR 0013). Phase 1 (bronze layer) done on 2026-12-04. Phase 2 (silver) done on 2026-12-05. Phase 3 (portfolio, positions, P&L) done on 2026-12-10 (ADR 0014). Phase 4 (pre-registration) done on 2026-12-10 ([questions.md](results/questions.md)).
+**Status:** approved by the user on 2026-12-01. Phase 0 done on 2026-12-02 (NSE source change: ADR 0013). Phase 1 (bronze layer) done on 2026-12-04. Phase 2 (silver) done on 2026-12-05. Phase 3 (portfolio, positions, P&L) done on 2026-12-10 (ADR 0014). Phase 4 (pre-registration) done on 2026-12-10 ([questions.md](results/questions.md)). Phase 5 (risk methods) done on 2026-12-10 (ADR 0015).
 **Rules:** follow [BUILD_RULES.md](BUILD_RULES.md). Every code file has a simple comment on every line.
 **Earlier summary:** `CC_DE_AIML/Bank Risk Engine plan.md`. Where it differs from these docs, these docs win.
 **Evidence tags:** [Decided] = chosen by you · [Verified] = checked in a primary source · [Verify in Phase 0] = must be checked before we rely on it · [Default] = my proposal, safe to change · [Estimate] = my calculation.
@@ -180,7 +180,7 @@ Free RAM today: **3.1 GB** (measured 2026-12-01). The Airflow docs recommend at 
 
 ## 6. Risk engine design
 
-**One interface:** `forecast(as_of, positions, history) -> {var_99, es_975, details}`. Every method plugs into it, and the backtest code never knows which method it is running.
+**One interface:** `forecast(as_of, positions, history) -> {var_99, es_975, var_975, details}` (code: `canary.risk.methods.METHODS`; conventions: ADR 0015). Every method plugs into it, and the backtest code never knows which method it is running.
 
 | # | Method | Idea in one line |
 |---|---|---|
