@@ -17,6 +17,9 @@ def universe() -> dict:  # what the bronze layer downloads (config/universe.toml
         return tomllib.load(f)  # a plain dict of the file's tables
 
 
+OPEN = False  # True only while `canary open-locked` runs (Phase 9); every lock guard then lets locked days through
+
+
 def locked_window() -> tuple[dt.date, dt.date]:  # returns (first locked day, last locked day)
     with open(ROOT / "config" / "locked.toml", "rb") as f:  # tomllib needs the file in binary mode
         cfg = tomllib.load(f)["locked"]  # pick the [locked] table
@@ -25,13 +28,13 @@ def locked_window() -> tuple[dt.date, dt.date]:  # returns (first locked day, la
 
 def assert_before_lock(day: dt.date) -> None:  # stops the program if `day` reaches the locked window
     start, _ = locked_window()  # only the first locked day matters here
-    if day >= start:  # that day or any later one is off limits
+    if day >= start and not OPEN:  # that day or any later one is off limits (unless open-locked is running)
         raise ValueError(f"{day} is inside the locked window (starts {start}). Only `canary open-locked` may use it.")
 
 
 def assert_outside_lock(day: dt.date) -> None:  # live run: refuses a forecast or score for any locked day
     start, end = locked_window()  # both ends of the lock
-    if start <= day <= end:  # inside the window (days after it are live and allowed)
+    if start <= day <= end and not OPEN:  # inside the window (days after it are live; open-locked may pass)
         raise ValueError(f"{day} is inside the locked window ({start} to {end}). Only `canary open-locked` may use it.")
 
 

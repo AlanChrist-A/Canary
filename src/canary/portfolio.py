@@ -9,7 +9,7 @@ import datetime as dt  # dates
 
 import pandas as pd  # tables
 
-from canary import bond  # US 10-year from yields
+from canary import bond, config  # US 10-year from yields; config.OPEN (is open-locked running?)
 from canary.catalog import get_catalog  # opens the Iceberg catalog
 from canary.config import DATA_DIR, locked_window, universe  # private folder, lock dates, fund settings
 from canary.silver import _write  # replace an Iceberg table's contents (new snapshot)
@@ -105,8 +105,9 @@ def run(catalog=None, through: dt.date | None = None) -> dict:  # gold.* tables;
     catalog = catalog or get_catalog()  # open the catalog
     cfg = universe()  # fund settings
     lock_start, lock_end = locked_window()  # never compute inside the locked window (live: only as inputs)
-    ns = "gold" if through is None else "live"  # development tables or live tables
-    if through is not None and through <= lock_end:  # a live day must come after the lock
+    opening = config.OPEN and through == lock_end  # Phase 9: `canary open-locked` builds the locked.* tables
+    ns = "gold" if through is None else "locked" if opening else "live"  # development, locked or live tables
+    if through is not None and through <= lock_end and not opening:  # a live day must come after the lock
         raise ValueError(f"live day {through} is not after the locked window (ends {lock_end})")  # refuse
     prices = catalog.load_table("silver.prices").scan().to_pandas()  # instruments in INR
     prices = prices[prices["date"] < lock_start] if through is None else prices[prices["date"] <= through]  # cut-off
@@ -120,7 +121,7 @@ def run(catalog=None, through: dt.date | None = None) -> dict:  # gold.* tables;
     days = rebalance_days(wide.index, max(start, p["start"]))  # monthly rebalance days
     positions = build_positions(wide, days, p["weights"], p["nav_inr"], last_trade, p["etf"], cfg["instruments"])
     pnl = hypothetical_pnl(wide, positions)  # daily P&L per holding
-    if through is not None:  # live: locked-day P&L is never stored (ADR 0017)
+    if through is not None and not opening:  # live: locked-day P&L is never stored (ADR 0017)
         pnl = pnl[pnl["date"] > lock_end].reset_index(drop=True)  # only days after the lock
     long_prices = wide.stack(future_stack=True).dropna().rename("price_inr").reset_index()  # date, symbol, price (long: dots in names are unsafe)
     ust = inputs.dropna().reset_index()  # date, usdinr, dgs10, ust_usd: how the 10-year was priced

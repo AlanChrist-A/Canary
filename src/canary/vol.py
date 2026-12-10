@@ -106,6 +106,14 @@ def _series(s: pd.DataFrame, name: str) -> pd.Series:  # one silver series as da
     return pd.Series(x["value"].to_numpy(), index=pd.to_datetime(x["date"])).sort_index()  # sorted by date
 
 
+def evaluate(catalog, ns: str = "gold", start: dt.date = walk.START, end: dt.date = walk.END) -> tuple:  # walk + score
+    series = catalog.load_table("silver.series").scan().to_pandas()  # yields and VIX
+    methods = make_methods(_series(series, "VIXCLS"), _series(series, "^INDIAVIX"))  # US VIX, India VIX
+    fc = walk.walk(methods, *walk.inputs(catalog, ns), start, end)  # every day in the window, both variants
+    tab, yearly, _ = walk.score(fc)  # Phase 6 tests and gate
+    return fc, tab, yearly, keep_rule(fc, tab)  # forecasts, scores, yearly breaches, keep-rule numbers
+
+
 def write_md(tab: pd.DataFrame, yearly: pd.DataFrame, k: dict, path) -> None:  # the comparison table + decision
     yes = {True: "pass", False: "**fail**"}  # gate label
     lines = [f"# Phase 8: Q2 volatility study ({walk.START} to {walk.END})", "",  # title
@@ -135,11 +143,7 @@ def write_md(tab: pd.DataFrame, yearly: pd.DataFrame, k: dict, path) -> None:  #
 
 def run(catalog=None) -> dict:  # `canary q2`: walk both variants over 2013-2024, score, decide
     catalog = catalog or get_catalog()  # open the catalog
-    series = catalog.load_table("silver.series").scan().to_pandas()  # yields and VIX
-    methods = make_methods(_series(series, "VIXCLS"), _series(series, "^INDIAVIX"))  # US VIX, India VIX
-    fc = walk.walk(methods, *walk.inputs(catalog))  # every development day, both variants
-    tab, yearly, _ = walk.score(fc)  # Phase 6 tests and gate
-    k = keep_rule(fc, tab)  # the pre-registered decision
+    fc, tab, yearly, k = evaluate(catalog)  # every development day, both variants, the pre-registered decision
     _write(catalog, "gold.q2_forecasts", fc)  # every forecast with its outcome (Q1's table is untouched)
     write_md(tab, yearly, k, RESULTS_DIR / "q2_volatility.md")  # the comparison table + decision note
     return k  # for the command line

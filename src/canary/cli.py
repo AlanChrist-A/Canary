@@ -109,6 +109,16 @@ def q2() -> None:  # Phase 8: M5+GARCH vs M5+LightGBM over 2013-2024, keep-ML ru
     print("wrote q2_volatility.md")  # done
 
 
+@app.command("open-locked")  # `canary open-locked` (runs once, ever)
+def open_locked() -> None:  # Phase 9: final Q1 and Q2 verdict on 2025-01-01 to 2026-11-30
+    from canary import locked  # imported here so other commands stay fast
+
+    r = locked.run()  # refuses if already opened or if a tracked file is uncommitted
+    print(r["q1"][["breaches", "holm_pof", "holm_ind", "holm_cc", "red_years", "z2", "fz0", "gate"]])  # Q1 summary
+    print(f"{locked.DEV_WINNER} still passes: {r['winner_holds']}; keep-ML rule met: {r['keep']['keep']}")  # headline
+    print("wrote locked_verdict.md and locked_log.md")  # done
+
+
 @app.command()  # `canary daily` or `canary daily --date 2026-12-10`
 def daily(date: str = typer.Option(None, help="run date (YYYY-MM-DD); default today in India")) -> None:  # Phase 7
     import datetime as dt  # dates
