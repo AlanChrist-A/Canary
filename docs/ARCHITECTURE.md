@@ -1,6 +1,6 @@
 # Canary: Architecture and System Design
 
-**Status:** approved by the user on 2026-12-01. Phase 0 done on 2026-12-02 (NSE source change: ADR 0013). Phase 1 (bronze layer) done on 2026-12-04. Phase 2 (silver) done on 2026-12-05. Phase 3 (portfolio, positions, P&L) done on 2026-12-10 (ADR 0014). Phase 4 (pre-registration) done on 2026-12-10 ([questions.md](results/questions.md)). Phase 5 (risk methods) done on 2026-12-10 (ADR 0015).
+**Status:** approved by the user on 2026-12-01. Phase 0 done on 2026-12-02 (NSE source change: ADR 0013). Phase 1 (bronze layer) done on 2026-12-04. Phase 2 (silver) done on 2026-12-05. Phase 3 (portfolio, positions, P&L) done on 2026-12-10 (ADR 0014). Phase 4 (pre-registration) done on 2026-12-10 ([questions.md](results/questions.md)). Phase 5 (risk methods) done on 2026-12-10 (ADR 0015). Phase 6 (walk-forward backtest) done on 2026-12-10 (ADR 0016).
 **Rules:** follow [BUILD_RULES.md](BUILD_RULES.md). Every code file has a simple comment on every line.
 **Earlier summary:** `CC_DE_AIML/Bank Risk Engine plan.md`. Where it differs from these docs, these docs win.
 **Evidence tags:** [Decided] = chosen by you · [Verified] = checked in a primary source · [Verify in Phase 0] = must be checked before we rely on it · [Default] = my proposal, safe to change · [Estimate] = my calculation.

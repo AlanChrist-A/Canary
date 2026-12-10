@@ -112,7 +112,8 @@ def ewma_normal(as_of: dt.date, positions: pd.Series, history: pd.DataFrame) -> 
 def _refit_df(as_of: dt.date, positions: pd.Series, history: pd.DataFrame) -> tuple:  # (df, refit day)
     """t degrees of freedom, refit on the first trading day of as_of's month (frozen in questions.md)."""  # M4, M6
     days = history.loc[:as_of].index  # trading days known at as_of
-    refit = next(d for d in days if (d.year, d.month) == (as_of.year, as_of.month))  # month's first trading day
+    month = [d for d in days if (d.year, d.month) == (as_of.year, as_of.month)]  # this month's trading days so far
+    refit = next(d for d in month if len(history.loc[:d, positions.index].dropna()) >= WINDOW)  # first with 500 days (ADR 0016)
     r, v = _window(refit, positions, history, WINDOW)  # 500 days ending on the refit day
     port = r @ v  # portfolio P&L with today's holdings
     path, _ = ewma_vol_path(port)  # its EWMA volatility for each day

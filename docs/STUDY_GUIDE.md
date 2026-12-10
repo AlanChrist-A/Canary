@@ -1,7 +1,7 @@
 # Canary Study Guide
 
 **What this is:** your map for learning Canary from its code. It is written in simple terms and updated at the end of every phase.
-**Status:** planning only. No code exists yet.
+**Status:** Phases 0-6 done; Phase 7 (daily live run) next.
 
 ## 1. How to study this project
 1. Read [ARCHITECTURE.md](ARCHITECTURE.md) sections 1-3. They explain what Canary does and why.
@@ -38,6 +38,12 @@
 | Filtered Historical Simulation | Past shocks divided by their volatility then, multiplied by today's volatility. |
 | Cholesky decomposition | Splits a covariance matrix into L·Lᵀ so random numbers can be made correlated. |
 | Component VaR | Each holding's share of total VaR; the shares add up to the total. |
+| Kupiec POF test | Are there about as many breaches as the VaR level promises (1% of days)? |
+| Christoffersen independence | Does a breach make another breach tomorrow more likely (clustering)? |
+| Basel traffic light | Breaches per year at 99%: 0-4 green, 5-9 yellow, 10+ red. |
+| Acerbi-Szekely Z2 | Checks ES: are the losses beyond VaR, on average, as big as ES said? Below −0.70 = ES too small. |
+| Newey-West variance | A standard error that allows today's score to be related to yesterday's. |
+| Clopper-Pearson interval | The exact range the true breach rate could be in, given the breaches we saw. |
 
 ## 3. Files and how they connect
 
@@ -115,7 +121,7 @@
 - **Pick stocks with old information only.** The 8 stocks are the 4 largest in dated 2006 tables, not today's winners. Citigroup is in the list because in 2006 it really was one of the largest companies.
 - **Units, not weights, carry over.** Between rebalances the weights drift as prices move; the units stay fixed. P&L is units × price move.
 - **The 10-year bond:** each day we "hold" a fresh par 10-year. Its return = price change from the yield move (about −duration × change in yield) + one day of coupon.
-- **A missing bond is held as cash, and the report says so.** Before May 2018 there is no daily Indian bond price, so that 15% earns 0% until your G-Sec index CSV arrives.
+- **A missing bond is held as cash, and the report says so.** Until LTGILTBEES has 500 days of returns (May 2020, ADR 0016) there is no usable daily Indian bond price, so that 15% earns 0% until your G-Sec index CSV arrives.
 - **"Header only" is also empty.** Yahoo sent Citigroup 2022 as a file with just the column names ("possibly delisted"). The bronze guard now treats header-only files like empty ones, so they are never cached.
 - **Check with a second, independent tool.** Excel recalculates the P&L from raw inputs with its own formulas, so a bug in the Python would show up as a gap.
 
@@ -151,6 +157,24 @@
 - **Monte Carlo needs enough scenarios.** At 1,000 scenarios seed-to-seed VaR swings about ±10%; at 100,000 it is within about 1% of the closed form.
 - **Diversifiers can have negative component VaR.** Bonds and XOM sometimes reduce total risk under HS.
 - **Guard the target day, not just the data.** A forecast made on 2024-12-31 is a forecast for a locked day, so it is refused.
+
+### Phase 6 (walk-forward backtest)
+| File | What it does | Read it for |
+|---|---|---|
+| `src/canary/backtest/stats.py` | Kupiec, Christoffersen, traffic light, Z2, FZ0, Diebold-Mariano, Holm, each written by hand | The maths of every test in 1-3 lines |
+| `src/canary/backtest/walk.py` | Walks day by day over 2013-2024, scores every method, applies the gate, writes tables, charts and MLflow runs | How a fair backtest is run |
+| `tests/test_backtest.py` | Basel 1996 table, Kupiec regions, hand-worked sums, Z2's −0.70 by simulation, no look-ahead, lock guard | Proof each test matches the textbook |
+| `docs/adr/0016-backtest-conventions.md` | Small choices plus the bond amendment | Why the fund changed before any result was seen |
+| `docs/results/backtest_dev.md`, `backtest_breaches.png`, `backtest_yearly.png` | The Q1 development result | The Phase 6 result |
+
+**Flow:** `canary backtest` → gold returns, units, prices, losses → for each day T: holdings at the close of T−1 + returns up to T−1 → all 7 methods → forecast vs real loss → per method: breaches, Kupiec, Christoffersen, yearly traffic light, Z2, FZ0 → Holm over 21 p-values → gate → winner by FZ0 → DM against other passers → `gold.forecasts`, `gold.backtest_results`, MLflow, report, charts.
+
+**Lessons from Phase 6:**
+- **A backtest finds data problems first.** The first run stopped at June 2018: the fund bought a bond ETF with 3 weeks of history. The fix (wait for 500 days) was chosen before any result was seen and is labelled post-hoc.
+- **Most methods fail on clustering, not on count.** M1b and M5 have about the right number of breaches but they bunch together (2015, 2018, 2020), so the independence test rejects them.
+- **Fat tails + fast volatility win.** Only M4 and M6 (EWMA + Student-t) pass the gate; M4 wins by FZ0 but is not significantly better than M6 (DM p = 0.13).
+- **Slow windows react late.** HS and the 500-day normal method go red in 2020 because their VaR rises only after the COVID crash is in the window.
+- **Write the test, then check it against a book.** The Basel table, Kupiec's regions and Z2's −0.70 all came out of our own code.
 
 ## 4. How to review the code
 - Does every line have a true, simple comment?

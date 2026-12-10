@@ -19,7 +19,7 @@
 
 The fund is rebalanced back to these weights at the close of the first trading day of each month. It starts at ₹100 crore on the first such day in 2011 when every holding has a price.
 
-**India bond gap:** we hold the G-Sec weight in the first of these that has a price on the rebalance day:
+**India bond gap:** we hold the G-Sec weight in the first of these that has 500 daily returns by the rebalance day (amended in ADR 0016; LTGILTBEES is therefore bought from 2020-05-01):
 1. the Nifty 10 yr G-Sec index from your CSV;
 2. LTGILTBEES (from May 2018);
 3. cash at 0%.

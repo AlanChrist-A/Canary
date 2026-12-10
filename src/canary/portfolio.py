@@ -16,6 +16,7 @@ from canary.silver import _write  # replace an Iceberg table's contents (new sna
 
 GSEC_DIR = DATA_DIR / "manual" / "gsec"  # where you drop the Nifty 10 yr G-Sec index CSV
 DELIST_DAYS = 10  # a stock with no real trade for this many days before a rebalance counts as delisted
+MIN_HISTORY = 500  # a bond holding is bought only once it has this many daily returns (ADR 0016 amendment)
 
 
 def load_gsec(folder=GSEC_DIR) -> pd.Series:  # your G-Sec index CSV(s) -> value by date (empty if none yet)
@@ -54,7 +55,7 @@ def rebalance_days(calendar: pd.Index, start: dt.date) -> list:  # first trading
 
 def _bond_holding(wide: pd.DataFrame, day) -> str:  # what holds the India bond weight on `day`
     for sym in ["GSEC_INDEX", "LTGILTBEES.NS"]:  # the real index first, then the ETF proxy
-        if sym in wide and pd.notna(wide.at[day, sym]):  # it has a price that day
+        if sym in wide and wide.loc[:day, sym].notna().sum() > MIN_HISTORY:  # 500 returns up to that day
             return sym  # use it
     return "CASH"  # no bond data yet: hold cash
 

@@ -128,3 +128,9 @@ Otherwise the result is reported as **"no gain from ML"**, which is an accepted 
 - That the locked-window result is strong proof, given its few breaches.
 - That Spark is faster in general. The answer holds only for this laptop and this workload.
 - Any result from a setting changed after this file, unless it is labelled post-hoc.
+
+## Amendment (post-hoc), 2026-12-10: bond holding waits for 500 days of history
+- **What changed:** the India bond weight stays in CASH until its ETF (LTGILTBEES) has 500 daily returns. It is now bought on 2020-05-01, not 2018-06-01.
+- **Why:** the ETF's prices start on 2018-05-14. M1a needs 250 days of returns and M2-M6 need 500, so no method could forecast from June 2018 to mid-2020.
+- **When:** found by the first backtest run, which stopped with an error before producing any result. No breach count, test or score had been seen.
+- **Effect:** gold positions and hypothetical P&L were rebuilt. Details: [ADR 0016](../adr/0016-backtest-conventions.md).

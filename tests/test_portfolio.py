@@ -65,13 +65,21 @@ def test_delisted_stock_moves_to_etf():  # no real trade for >10 days -> its wei
     assert tgt == {"ETF": pytest.approx(1.0)}  # all in the ETF on 1 Feb
 
 
-def test_bond_bucket_is_cash_until_data_exists():  # cash, then the ETF, then your index when you add it
+def test_bond_bucket_is_cash_until_data_exists(monkeypatch):  # cash, then the ETF, then your index when you add it
+    monkeypatch.setattr(portfolio, "MIN_HISTORY", 0)  # any price is enough here
     nan = float("nan")  # missing price
     wide = _wide(**{"LTGILTBEES.NS": [nan, nan, nan, 20, 20.0]})  # ETF starts in Feb
     assert portfolio.targets({"GSEC": 1.0}, wide, {}, D[0], {}, {}) == {"CASH": 1.0}  # Jan: no data
     assert portfolio.targets({"GSEC": 1.0}, wide, {}, D[3], {}, {}) == {"LTGILTBEES.NS": 1.0}  # Feb: ETF
     wide["GSEC_INDEX"] = 2000.0  # your index CSV arrived
     assert portfolio.targets({"GSEC": 1.0}, wide, {}, D[3], {}, {}) == {"GSEC_INDEX": 1.0}  # real index wins
+
+
+def test_bond_waits_for_history(monkeypatch):  # ADR 0016: no purchase until the risk methods can see enough past
+    monkeypatch.setattr(portfolio, "MIN_HISTORY", 1)  # need 1 return = 2 prices
+    wide = _wide(**{"LTGILTBEES.NS": [float("nan"), float("nan"), float("nan"), 20, 20.0]})  # ETF starts in Feb
+    assert portfolio.targets({"GSEC": 1.0}, wide, {}, D[3], {}, {}) == {"CASH": 1.0}  # first price: still cash
+    assert portfolio.targets({"GSEC": 1.0}, wide, {}, D[4], {}, {}) == {"LTGILTBEES.NS": 1.0}  # one return: buy
 
 
 def test_load_gsec_reads_index_csv(tmp_path):  # niftyindices-style export

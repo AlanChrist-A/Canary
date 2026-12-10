@@ -86,6 +86,20 @@ def risk(as_of: str) -> None:  # all 7 method variants on one day + the M6 conve
     print("wrote risk_one_day.md and m6_convergence.png")  # done
 
 
+@app.command()  # `canary backtest`
+def backtest() -> None:  # Phase 6: walk-forward M1-M6 over 2013-2024, tests, verdict, charts
+    from canary.backtest import walk  # imported here so other commands stay fast
+    from canary.risk.methods import METHODS  # the 7 frozen variants
+
+    fc = walk.walk(METHODS, *walk.inputs())  # every day, every method (takes a few minutes)
+    tab, yearly, verdict = walk.score(fc)  # tests + gate + winner
+    walk.save(fc, tab)  # Iceberg gold tables + MLflow
+    walk.charts(fc, yearly, RESULTS_DIR / "backtest_breaches.png", RESULTS_DIR / "backtest_yearly.png")  # PNGs
+    walk.write_md(tab, yearly, verdict, RESULTS_DIR / "backtest_dev.md")  # the results table
+    print(tab[["breaches", "p_pof", "p_ind", "p_cc", "red_years", "z2", "fz0", "gate"]])  # summary
+    print("wrote backtest_dev.md, backtest_breaches.png, backtest_yearly.png")  # done
+
+
 @app.command()  # `canary killshot`
 def killshot() -> None:  # run the Phase 0 VaR feasibility test
     from canary import killshot as ks  # imported here so other commands stay fast
