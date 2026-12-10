@@ -44,3 +44,6 @@ def test_empty_download_is_not_cached(tmp_path, monkeypatch):  # a silent failur
     monkeypatch.setattr(bronze, "PAUSE_SECONDS", 0)  # no waiting in tests
     args = ("fred", "DGS10", "2024-01-01", "2024-01-04", get_catalog(tmp_path / "store"), tmp_path / "raw")  # one chunk
     assert bronze.ingest_chunk(*args) == 0 and not list(tmp_path.rglob("*.csv"))  # nothing loaded, nothing cached
+    monkeypatch.setitem(bronze.SOURCES, "fred", (lambda *a: b"DATE,DGS10\n", bronze.parse_fred, bronze.FRED_SCHEMA,
+                                                 "series"))  # header only (how Yahoo hid a 2022 outage for C)
+    assert bronze.ingest_chunk(*args) == 0 and not list(tmp_path.rglob("*.csv"))  # also not cached

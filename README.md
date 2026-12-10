@@ -4,9 +4,9 @@
 
 Every morning, Canary forecasts how much the fund could lose on its next trading day (99% VaR and 97.5% Expected Shortfall). It commits each forecast publicly before the result is known, and it tests which risk method works on years the methods never saw.
 
-> **Status:** Phase 2 (silver: clean INR data + Great Expectations checks) done. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) and the [kill-shot result](docs/results/killshot.md).
+> **Status:** Phase 3 (portfolio: 8 survivorship-safe stocks, monthly rebalance, US 10-year priced from yields, daily hypothetical P&L in INR) done. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) and the [kill-shot result](docs/results/killshot.md).
 
-**Try it:** `uv sync`, then `uv run canary killshot` (also `ingest all`, `bronze-report`, `silver`, `probe-sources`, `iceberg-check`, `version`). Tests: `uv run pytest`.
+**Try it:** `uv sync`, then `uv run canary killshot` (also `ingest all`, `bronze-report`, `silver`, `gold`, `reconcile`, `probe-sources`, `iceberg-check`, `version`). Tests: `uv run pytest`.
 
 **Stack (planned):** Python 3.12 · uv · Apache Iceberg on Cloudflare R2 · DuckDB · Great Expectations · Apache Airflow (Docker) · GitHub Actions · PySpark · LightGBM · GARCH · MLflow · Streamlit
 

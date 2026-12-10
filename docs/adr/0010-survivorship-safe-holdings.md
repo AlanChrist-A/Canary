@@ -6,4 +6,4 @@
 
 **Why:** Picking today's large caps would hide the companies that failed and make crashes look milder. That is a common rookie mistake.
 
-**Open:** the exact stocks and the dated source are chosen in Phase 3.
+**Update:** the stocks, sources and final weights are in ADR 0014.

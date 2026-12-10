@@ -1,6 +1,6 @@
 # Canary: Architecture and System Design
 
-**Status:** approved by the user on 2026-12-01. Phase 0 done on 2026-12-02 (NSE source change: ADR 0013). Phase 1 (bronze layer) done on 2026-12-04. Phase 2 (silver) done on 2026-12-05.
+**Status:** approved by the user on 2026-12-01. Phase 0 done on 2026-12-02 (NSE source change: ADR 0013). Phase 1 (bronze layer) done on 2026-12-04. Phase 2 (silver) done on 2026-12-05. Phase 3 (portfolio, positions, P&L) done on 2026-12-10 (ADR 0014).
 **Rules:** follow [BUILD_RULES.md](BUILD_RULES.md). Every code file has a simple comment on every line.
 **Earlier summary:** `CC_DE_AIML/Bank Risk Engine plan.md`. Where it differs from these docs, these docs win.
 **Evidence tags:** [Decided] = chosen by you · [Verified] = checked in a primary source · [Verify in Phase 0] = must be checked before we rely on it · [Default] = my proposal, safe to change · [Estimate] = my calculation.
@@ -170,8 +170,8 @@ Free RAM today: **3.1 GB** (measured 2026-12-01). The Airflow docs recommend at 
 ### 5.4 Portfolio [Decided rules, Default numbers]
 - **Fund:** ₹100 crore paper fund, base currency INR.
 - **Holdings:** a Nifty 50 ETF, an S&P 500 ETF, about 4 NSE and 4 US single stocks, the India G-Sec index position and a synthetic US 10-year Treasury.
-- **Survivorship rule:** single stocks are picked using only information available in Dec 2006. Example rule: the largest stocks in the index from a dated 2006 source [Verify the source in Phase 3]. If a company is delisted or merged, the position is sold at its last price and the money moves to the index ETF. The remaining bias is stated openly.
-- **Target weights** [Default, finalised in Phase 3]: Nifty ETF 30%, NSE stocks 20%, India G-Sec 15%, S&P ETF 15%, US stocks 10%, US Treasury 10%.
+- **Survivorship rule:** single stocks are picked using only information available in Dec 2006. Example rule: the largest stocks in the index from a dated 2006 source [Chosen in Phase 3: ADR 0014]. If a company is delisted or merged, the position is sold at its last price and the money moves to the index ETF. The remaining bias is stated openly.
+- **Target weights** [Final, ADR 0014]: Nifty ETF 30%, NSE stocks 20%, India G-Sec 15%, S&P ETF 15%, US stocks 10%, US Treasury 10%.
 - **Rebalance:** monthly, on the first trading day. Every position snapshot is stored with its date, so the backtest always uses the holdings of that day.
 - **US Treasury pricing:** full revaluation of a constant-maturity 10-year bond from that day's yield, with duration and convexity for the shock sliders.
 - **Realised loss:** *hypothetical P&L* means yesterday's positions are revalued at today's prices. This is the Basel convention for backtesting.
@@ -281,8 +281,8 @@ Canary/
 ## 10. Open items (decided at the right phase)
 | Item | When |
 |---|---|
-| Exact single stocks and the dated 2006 source | Phase 3 |
-| Final weights | Phase 3 |
+| Exact single stocks and the dated 2006 source | Done: ADR 0014 |
+| Final weights | Done: ADR 0014 |
 | Pass rules, windows and benchmark sizes | Phase 4 (pre-registration) |
 | How to fetch the G-Sec index daily: approved scripted download, or an ETF proxy with a weekly manual refresh | Phase 0 |
 | Extras order | After Phase 14 |

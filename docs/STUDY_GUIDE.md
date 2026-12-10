@@ -22,6 +22,11 @@
 | Iceberg snapshot | A saved version of a table, so we can see exactly what we knew on any date. |
 | Idempotent | Running the same step twice gives the same result, with no duplicates. |
 | Sealed forecast | A forecast committed publicly before its result exists. |
+| Position | How many units of each holding the fund owns. |
+| Rebalance | Buying and selling back to the target weights (here: first trading day of each month). |
+| Duration | Roughly how many % a bond's price falls when its yield rises by 1%. |
+| Convexity | The curve in that relationship: big yield moves hurt a little less than duration says. |
+| Hypothetical P&L | Yesterday's holdings revalued at today's prices (the Basel backtesting convention). |
 
 ## 3. Files and how they connect
 
@@ -82,6 +87,26 @@
 - **A rejected price still means the market was open.** The calendar is built from every trading day, so a bad price becomes a carried-forward day, not a missing day.
 - **Iceberg time travel:** `table.scan(snapshot_id=old)` reads a table exactly as it was. Silver is rebuilt with `overwrite`, and old snapshots stay readable.
 - **NSE files:** the reader is built and tested on small sample files. Real files go in `data/manual/bhavcopy/` (licensed, never committed).
+
+### Phase 3 (portfolio, positions, P&L)
+| File | What it does | Read it for |
+|---|---|---|
+| `src/canary/bond.py` | Prices a bond from its yield, plus duration and convexity; turns the daily DGS10 yield into a 10-year total-return index | Bond maths in ~50 lines |
+| `src/canary/portfolio.py` | INR price table for every holding, monthly rebalance, the bond-gap and delisting rules, daily hypothetical P&L; writes `gold.*` | How a fund's P&L is made |
+| `src/canary/reconcile.py` | Writes 10 random days into an Excel file with live formulas, makes Excel recalculate, compares with Python | Independent checking |
+| `config/universe.toml` `[portfolio]` | NAV, start day, weights, which ETF takes a delisted stock's money | Changing the fund |
+| `tests/test_portfolio.py` | Bond price and duration vs textbook examples, rebalance days, P&L adds up, delisting, the bond bucket | The Phase 3 promises |
+| `docs/adr/0014-holdings-and-weights.md` | The 8 stocks with their dated 2006 sources, final weights, known limits | Why these stocks |
+
+**Flow:** `canary gold` → read `silver.prices` and `silver.series` (stop before the locked window) → wide INR price table + the US 10-year index (DGS10 → `bond.total_return_index` × USD/INR) → rebalance days → `build_positions` (units = weight × NAV ÷ price at that close) → `hypothetical_pnl` (units held at the close of T-1 × price change on T) → `gold.prices_inr`, `gold.ust10y`, `gold.positions`, `gold.pnl_hypothetical`. Then `canary reconcile` → [the reconciliation](results/pnl_reconcile.md).
+
+**Lessons from Phase 3:**
+- **Pick stocks with old information only.** The 8 stocks are the 4 largest in dated 2006 tables, not today's winners. Citigroup is in the list because in 2006 it really was one of the largest companies.
+- **Units, not weights, carry over.** Between rebalances the weights drift as prices move; the units stay fixed. P&L is units × price move.
+- **The 10-year bond:** each day we "hold" a fresh par 10-year. Its return = price change from the yield move (about −duration × change in yield) + one day of coupon.
+- **A missing bond is held as cash, and the report says so.** Before May 2018 there is no daily Indian bond price, so that 15% earns 0% until your G-Sec index CSV arrives.
+- **"Header only" is also empty.** Yahoo sent Citigroup 2022 as a file with just the column names ("possibly delisted"). The bronze guard now treats header-only files like empty ones, so they are never cached.
+- **Check with a second, independent tool.** Excel recalculates the P&L from raw inputs with its own formulas, so a bug in the Python would show up as a gap.
 
 ## 4. How to review the code
 - Does every line have a true, simple comment?

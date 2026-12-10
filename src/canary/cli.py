@@ -58,6 +58,22 @@ def silver() -> None:  # build the silver tables from bronze (data checks must p
     print(sv.run(report_path=RESULTS_DIR / "source_mismatches.md"))  # build, check, write, and show the summary
 
 
+@app.command()  # `canary gold`
+def gold() -> None:  # positions and hypothetical P&L from silver
+    from canary import portfolio  # imported here so other commands stay fast
+
+    print(portfolio.run())  # build, write, and show the summary
+
+
+@app.command("reconcile")  # `canary reconcile`
+def reconcile_cmd() -> None:  # check 10 random P&L days against Excel formulas
+    from canary import reconcile  # imported here so other commands stay fast
+
+    check = reconcile.run(RESULTS_DIR / "pnl_reconcile.md")  # build, recalc in Excel, compare
+    print(check)  # show the per-day gaps
+    raise typer.Exit(code=0 if check["within_1_rupee"].all() else 1)  # non-zero exit code if any day is off
+
+
 @app.command()  # `canary killshot`
 def killshot() -> None:  # run the Phase 0 VaR feasibility test
     from canary import killshot as ks  # imported here so other commands stay fast

@@ -13,6 +13,9 @@ symbols = [
   "SPY",            # S&P 500 ETF (US)
   "^INDIAVIX",      # India VIX: a Q2 volatility feature
   "INR=X",          # USD/INR from Yahoo: only used to cross-check the ECB rate (Phase 2)
+  # Single stocks, picked by a dated 2006 rule (ADR 0014): the 4 largest by market value.
+  "ONGC.NS", "RELIANCE.NS", "INFY.NS", "NTPC.NS",  # India: Domain-B table, 3 Nov 2006
+  "XOM", "GE", "MSFT", "C",                        # US: Fortune 500 market values, 17 Mar 2006
 ]
 
 [instruments]
@@ -20,6 +23,34 @@ symbols = [
 "NIFTYBEES.NS" = "INR"
 "LTGILTBEES.NS" = "INR"
 "SPY" = "USD"
+"ONGC.NS" = "INR"
+"RELIANCE.NS" = "INR"
+"INFY.NS" = "INR"
+"NTPC.NS" = "INR"
+"XOM" = "USD"
+"GE" = "USD"
+"MSFT" = "USD"
+"C" = "USD"
+
+[portfolio]
+# The paper fund (ADR 0014). Weights add to 1. Rebalanced on each month's first trading day.
+nav_inr = 1_000_000_000  # Rs 100 crore
+start = 2011-01-03       # first rebalance on or after this day
+etf = { INR = "NIFTYBEES.NS", USD = "SPY" }  # a delisted stock's money moves to its market's index ETF
+
+[portfolio.weights]
+"NIFTYBEES.NS" = 0.30
+"ONGC.NS" = 0.05
+"RELIANCE.NS" = 0.05
+"INFY.NS" = 0.05
+"NTPC.NS" = 0.05
+"GSEC" = 0.15     # India bond: G-Sec index CSV if you added it, else LTGILTBEES.NS, else cash
+"SPY" = 0.15
+"XOM" = 0.025
+"GE" = 0.025
+"MSFT" = 0.025
+"C" = 0.025
+"UST10Y" = 0.10   # US 10-year Treasury, priced from the DGS10 yield (bond.py)
 
 [ecb]
 currencies = ["INR", "USD"]  # units per euro; USD/INR = INR / USD (ADR 0012)

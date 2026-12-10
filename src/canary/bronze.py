@@ -107,7 +107,7 @@ def ingest_chunk(source: str, key: str, start: str, end: str, catalog=None, raw_
     else:  # never downloaded before
         raw = fetch(key, start, end)  # download
         time.sleep(PAUSE_SECONDS)  # be polite
-        if not raw.strip():  # empty: no data yet, or a silent network failure (Yahoo hides those)
+        if len(raw.strip().splitlines()) < 2:  # empty or header only: no data yet, or a silent Yahoo failure
             return 0  # don't cache it, so the next run asks again
         path.parent.mkdir(parents=True, exist_ok=True)  # make the folder
         path.write_bytes(raw)  # keep the raw file
