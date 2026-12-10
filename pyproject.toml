@@ -23,6 +23,7 @@ dependencies = [
     "exchange-calendars>=4.13.4",    # official NSE/BSE and NYSE holiday calendars (daily late-source check)
     "arch>=9.0.0",                   # GARCH(1,1) volatility model (Q2 baseline)
     "lightgbm>=4.7.0",               # gradient-boosted trees (Q2 challenger)
+    "psutil>=7.0",                   # peak RAM of a process tree (Q3 benchmark)
 ]
 
 [project.scripts]

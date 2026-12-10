@@ -1,0 +1,19 @@
+# ADR 0020: How the Q3 Spark benchmark is run (Phase 10)
+
+**Status:** accepted, 2026-12-10, before the grid was run. The frozen rules are in `docs/results/questions.md` section 3.
+
+## Choices
+
+| Item | Choice | Why |
+|---|---|---|
+| Engine style | Each engine runs the whole workload its own way. NumPy uses `risk.methods.simulate`, the M6 code itself. DuckDB runs one pure SQL query: Box-Muller normals from `random()`, the Cholesky matrix as a joined table, then `quantile_cont`. Spark uses `spark.range` + `mapInArrow`, with NumPy drawing each batch inside the workers | Measures the engines, not one shared kernel |
+| Same algorithm | Every engine builds every asset's return (n x k), then revalues and adds up. Nobody uses the shortcut `(L'v) . z`, which would make asset count almost free | The risk engine needs per-asset losses for component VaR |
+| DuckDB chi-square | Wilson-Hilferty: chi2(nu) ~ nu(1 - 2/9nu + g sqrt(2/9nu))^3 from one normal g, clamped above 0 | SQL has no gamma sampler. The frozen 2% VaR rule decides if it is good enough |
+| RAM | Same 3 GB cap for every engine. NumPy and DuckDB run in a child process that is killed above 3 GB of process-tree RSS (polled 20 times a second). DuckDB also gets `memory_limit=2500MB` so it spills before that. Spark runs in a `--memory 3g` container inside the 3 GB Docker VM; its peak is the container's cgroup `memory.peak` | Fair budget, and the laptop cannot freeze |
+| Cut-off | One child process per cell: warm-up, then 5 timed runs. If the warm-up passes 30 minutes or the RAM cap, the cell is "did not finish" and larger scenario counts at that engine and size are marked "skipped" without running | The frozen 30-minute rule, kept to a few hours in total |
+| Timing | Wall time of the workload only, measured inside the engine's process. Python, JVM and Spark-session start-up are not counted (the warm-up absorbs them) | Same rule for every engine |
+| Real fund | 2024-12-30 (last development forecast day): EWMA covariance, holdings and t degrees of freedom (nu = 8.35) exactly as M6 uses them. **The fund has 12 holdings, not the 11 written in questions.md**: the US Treasury position was counted with the bonds | Factual correction, not a setting change; no result had been seen |
+| Synthetic funds | 100 and 1,000 assets, one-factor: beta ~ U(0.5, 1.5), 1% market vol, own vol ~ U(1%, 2.5%), equal INR in each, same nu, seed 42 | Reproducible and positive definite |
+| Spark image | `docker/spark.Dockerfile`: `apache/spark:4.1.4-python3` + numpy 2.2.6, pyarrow 21.0.0, pandas 2.3.3 (mapInArrow needs all three) | Rebuildable by anyone |
+| Run order | Spark cells first, then Docker is shut down (`wsl --shutdown`) to free its VM, then NumPy and DuckDB | Only about 1.2 GB was free with Docker up |
+| Bottleneck | Found in the Spark UI REST API on 100 assets x 1M scenarios, fixed, and re-measured on the same cell with 5 timed runs each | Frozen rule |
