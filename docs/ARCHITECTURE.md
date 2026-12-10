@@ -215,19 +215,19 @@ The same M6 simulation runs in NumPy, DuckDB and PySpark (local Docker) at incre
 ## 7. Daily live run
 
 ```
-07:00 IST Tue-Sat · GitHub Actions
- 1. Fetch day T from all main + check sources → bronze
- 2. Build silver (GX checks) → mismatch report
- 3. Build gold: positions, hypothetical P&L for T
- 4. Score yesterday's sealed forecast against the real loss → backtest_results
- 5. Forecast T+1 with all methods → gold.forecasts
- 6. Write results/forecasts/T+1.json + results/latest/*.json
+07:00 IST Tue-Sat · laptop Task Scheduler today, GitHub Actions once the catalog is on R2 (ADR 0017)
+ 1. Fetch day T from all main + check sources (+ Treasury's same-day 10-year yield) → bronze
+ 2. Build silver (GX checks) → mismatch table
+ 3. Build live gold: positions, hypothetical P&L for T (locked days are inputs only)
+ 4. Score every sealed forecast whose outcome is now known → docs/results/live/scores.csv
+ 5. Forecast the next trading day with all methods
+ 6. Write docs/results/live/forecasts/T.json (never rewritten) + docs/results/live/latest.json
  7. Commit as AlanChrist-A and push (this keeps the schedule alive)
  8. On a breach / failed check / mismatch / late source → open a GitHub issue (email follows)
 ```
 
 - **Commit author:** set to `AlanChrist-A <alanchrist@student.tce.edu>`, so the contributor list shows only you. [Decided]
-- **60-day rule:** GitHub turns off schedules in public repos after 60 days with no activity [Verified]. The daily commit should prevent this, but GitHub does not say for certain that a bot-pushed commit counts, so the job also checks its own last run date [Verify in Phase 7].
+- **60-day rule:** GitHub turns off schedules in public repos after 60 days with no activity [Verified]. The daily commit should prevent this, but GitHub does not say for certain that a bot-pushed commit counts, so each run also checks that the previous trading day has a sealed forecast and opens an issue if not (ADR 0017). While the laptop runs it, the commits are your own pushes.
 - **Secrets:** Tiingo key and R2 keys live in GitHub Actions secrets, never in code.
 - **Retries:** a step that fails retries 3 times with backoff. If it still fails, it opens an issue and does **not** write a forecast. A missing forecast is honest; a wrong one is not.
 

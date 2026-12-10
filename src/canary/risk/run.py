@@ -18,12 +18,12 @@ SIZES = [1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 100_000, 200_000, 500_000,
 SEEDS = range(42, 62)  # 20 seeds per size show the spread
 
 
-def load(catalog=None) -> tuple[pd.DataFrame, pd.DataFrame]:  # gold tables -> (returns, positions)
+def load(catalog=None, ns: str = "gold") -> tuple[pd.DataFrame, pd.DataFrame]:  # gold (or live) -> (returns, positions)
     catalog = catalog or get_catalog()  # open the catalog
-    prices = catalog.load_table("gold.prices_inr").scan().to_pandas()  # date, symbol, price_inr
+    prices = catalog.load_table(f"{ns}.prices_inr").scan().to_pandas()  # date, symbol, price_inr
     wide = prices.pivot(index="date", columns="symbol", values="price_inr").sort_index()  # one column per asset
     returns = wide.pct_change(fill_method=None)  # simple returns (P_T / P_T-1 - 1)
-    positions = catalog.load_table("gold.positions").scan().to_pandas()  # units per rebalance
+    positions = catalog.load_table(f"{ns}.positions").scan().to_pandas()  # units per rebalance
     return returns, positions  # what every method needs
 
 

@@ -1,7 +1,7 @@
 # Canary Study Guide
 
 **What this is:** your map for learning Canary from its code. It is written in simple terms and updated at the end of every phase.
-**Status:** Phases 0-6 done; Phase 7 (daily live run) next.
+**Status:** Phases 0-6 done; Phase 7 (daily live run) built and collecting its first 10 runs; Phase 8 next.
 
 ## 1. How to study this project
 1. Read [ARCHITECTURE.md](ARCHITECTURE.md) sections 1-3. They explain what Canary does and why.
@@ -44,6 +44,12 @@
 | Acerbi-Szekely Z2 | Checks ES: are the losses beyond VaR, on average, as big as ES said? Below −0.70 = ES too small. |
 | Newey-West variance | A standard error that allows today's score to be related to yesterday's. |
 | Clopper-Pearson interval | The exact range the true breach rate could be in, given the breaches we saw. |
+| Sealed forecast | A forecast committed to git before its outcome exists; the commit time is the proof. |
+| Cron | A schedule in five fields (minute hour day month weekday); `30 1 * * 2-6` = 01:30 UTC Tue-Sat. |
+| Secret | A password or token kept outside the code (`.env` locally, Actions secrets on GitHub). |
+| Late source | A market was open on day T but its value for T has not arrived; the run stops rather than guess. |
+| Exchange calendar | The official list of days an exchange trades, so a holiday is not mistaken for missing data. |
+| Idempotent run | Running the same day twice gives the same files: sealed files are never rewritten, scores are rebuilt. |
 
 ## 3. Files and how they connect
 
@@ -175,6 +181,27 @@
 - **Fat tails + fast volatility win.** Only M4 and M6 (EWMA + Student-t) pass the gate; M4 wins by FZ0 but is not significantly better than M6 (DM p = 0.13).
 - **Slow windows react late.** HS and the 500-day normal method go red in 2020 because their VaR rises only after the COVID crash is in the window.
 - **Write the test, then check it against a book.** The Basel table, Kupiec's regions and Z2's −0.70 all came out of our own code.
+
+### Phase 7 (daily live run)
+| File | What it does | Read it for |
+|---|---|---|
+| `src/canary/live.py` | The daily job: data day, calendars, fetch with retries, late-source check, build, score, seal, self-check, alerts; also `record` (weekly) and `t_refit` (monthly) | How a production job decides "go" or "stop" |
+| `src/canary/alerts.py` | Opens one GitHub issue per problem title (or logs it without a token) | How problems reach you |
+| `scripts/daily.ps1`, `.github/workflows/daily.yml` | Laptop runner (Task Scheduler) and the Actions twin (off until R2) | Scheduling, commit as AlanChrist-A |
+| `airflow/dags/rebuild.py`, `weekly_backtest.py`, `retrain.py` | Heavy or periodic jobs for Airflow in Docker | Which job runs when |
+| `tests/test_live.py` | Calendars, lock rule, Treasury fill-in, uncached partial files, scoring, missed-run check, broken-source alert | What "safe to run every day" means |
+| `docs/adr/0017-daily-live-run.md` | Every Phase 7 choice | Why it runs where and how it does |
+| `docs/results/live/` | Sealed forecasts, scores, latest, t refit log | The live record |
+
+**Flow:** `canary daily` → data day T = last weekday before today (IST) → both markets shut? stop → fetch Dec 2026..T per source (3 retries) → late-source check with exchange calendars → silver (GX) → `live.*` gold through T → score sealed forecasts whose next trading day has a loss → issues for breach / mismatch / missed day → seal `forecasts/T.json` if it does not exist → `latest.json`.
+
+**Lessons from Phase 7:**
+- **FRED is a day late.** DGS10 for Wednesday appears on Thursday afternoon, after a 07:00 IST run, so Treasury's same-evening file fills the gap.
+- **A cached incomplete download is a trap.** If the 07:00 file lacks day T, keeping it would make every rerun reuse it, so it is not cached.
+- **Holiday lists run out.** exchange_calendars records Indian holidays only to 2026, so 2027 needs a package update.
+- **Live needs locked data as input.** A 500-day window in December 2026 is entirely locked, so "inputs only" is written down and guarded.
+- **Rerun = no change.** The second run of 2026-12-10 produced byte-identical files.
+- **Sealed means before the outcome.** A test run at 16:00 IST forecast a day on which India had already closed, so that forecast was thrown away; the record starts with a 07:00 run.
 
 ## 4. How to review the code
 - Does every line have a true, simple comment?

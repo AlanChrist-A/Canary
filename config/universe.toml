@@ -57,3 +57,6 @@ currencies = ["INR", "USD"]  # units per euro; USD/INR = INR / USD (ADR 0012)
 
 [fred]
 series = ["DGS10", "VIXCLS"]  # US 10-year yield history (%), US VIX (Q2 feature)
+
+[treasury]
+series = ["10 Yr"]  # daily run only: Treasury's 10-year par yield = DGS10, published the same evening (ADR 0017)

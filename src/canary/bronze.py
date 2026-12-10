@@ -8,6 +8,7 @@ Downloads are one file per (source, key, calendar year): per-day calls would mea
 import datetime as dt  # dates
 import hashlib  # SHA-256 fingerprints
 import io  # read bytes as a file
+import json  # Treasury's JSON file
 import re  # clean up file names
 import time  # polite pause between downloads
 from collections.abc import Callable  # type hint for "a function"
@@ -60,6 +61,16 @@ def fetch_fred(series: str, start: str, end: str) -> bytes:  # a FRED series as 
     return _get("https://fred.stlouisfed.org/graph/fredgraph.csv", params)  # the CSV bytes
 
 
+def fetch_treasury(key: str, start: str, end: str) -> bytes:  # today's Treasury par yields (one day only; dates unused)
+    return _get("https://home.treasury.gov/api/rates/daily_treasury_yield_curve/current.json", {})  # JSON bytes
+
+
+def parse_treasury(raw: bytes, key: str) -> pd.DataFrame:  # JSON -> series DGS10, date, value (FRED's columns)
+    cur = json.loads(raw)["current"]  # the latest day's curve
+    day = dt.datetime.strptime(cur["Date"], "%m/%d/%Y").date()  # "12/09/2026" -> date
+    return pd.DataFrame({"series": ["DGS10"], "date": [day], "value": [float(cur[key])]})  # "10 Yr" = DGS10 (same CMT rate)
+
+
 def _dates(col: pd.Series) -> pd.Series:  # "2024-01-02 00:00:00+05:30" -> date(2024, 1, 2)
     return pd.to_datetime(col.astype(str).str[:10]).dt.date  # keep the exchange's own calendar date (no time-zone shift)
 
@@ -91,6 +102,7 @@ SOURCES: dict[str, tuple[Callable, Callable, pa.Schema, str]] = {  # source -> (
     "ecb": (fetch_ecb, parse_ecb, ECB_SCHEMA, "currencies"),  # FX
     "fred": (fetch_fred, parse_fred, FRED_SCHEMA, "series"),  # yields + VIX
 }
+DAILY = {"treasury": (fetch_treasury, parse_treasury, FRED_SCHEMA, "series")}  # daily run only: FRED is a day late (ADR 0017)
 
 
 def year_chunks(start: str, end: str) -> list[tuple[str, str]]:  # split a date range into calendar years
@@ -99,8 +111,9 @@ def year_chunks(start: str, end: str) -> list[tuple[str, str]]:  # split a date 
             for y in range(s.year, e.year + 1)]  # one piece per year
 
 
-def ingest_chunk(source: str, key: str, start: str, end: str, catalog=None, raw_dir: Path = RAW_DIR) -> int:  # rows added
-    fetch, parse, schema, _ = SOURCES[source]  # the functions for this source
+def ingest_chunk(source: str, key: str, start: str, end: str, catalog=None, raw_dir: Path = RAW_DIR,
+                 keep_partial: bool = True) -> int:  # rows added; keep_partial=False: cache only a file that reaches `end`
+    fetch, parse, schema, _ = {**SOURCES, **DAILY}[source]  # the functions for this source
     path = raw_dir / source / f"{re.sub(r'[^A-Za-z0-9._-]', '_', key)}_{start}_{end}.csv"  # e.g. yahoo/SPY_2011-01-01_...
     if path.exists():  # downloaded before
         raw = path.read_bytes()  # the exact bytes we received then
@@ -109,8 +122,9 @@ def ingest_chunk(source: str, key: str, start: str, end: str, catalog=None, raw_
         time.sleep(PAUSE_SECONDS)  # be polite
         if len(raw.strip().splitlines()) < 2:  # empty or header only: no data yet, or a silent Yahoo failure
             return 0  # don't cache it, so the next run asks again
-        path.parent.mkdir(parents=True, exist_ok=True)  # make the folder
-        path.write_bytes(raw)  # keep the raw file
+        if keep_partial or str(parse(raw, key)["date"].max()) >= end:  # daily run: a file missing its last day is not kept
+            path.parent.mkdir(parents=True, exist_ok=True)  # make the folder
+            path.write_bytes(raw)  # keep the raw file (a later run asks again for an incomplete one)
     file_hash = hashlib.sha256(raw).hexdigest()  # fingerprint of this file
     table = (catalog or get_catalog()).create_table_if_not_exists(f"bronze.{source}", schema=schema)  # open/create
     seen = table.scan(row_filter=EqualTo("file_hash", file_hash), selected_fields=("file_hash",), limit=1)  # loaded?

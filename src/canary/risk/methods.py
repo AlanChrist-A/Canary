@@ -12,7 +12,7 @@ import numpy as np  # fast maths on arrays
 import pandas as pd  # tables with dates
 from scipy import optimize, stats  # fitting and distributions
 
-from canary.config import assert_before_lock  # refuses locked dates
+from canary.config import assert_outside_lock  # refuses locked dates
 
 LAM = 0.94  # EWMA decay (RiskMetrics)
 WINDOW = 500  # days used by M2-M6
@@ -23,7 +23,7 @@ LEVELS = (0.99, 0.975)  # VaR 99% for breaches; 97.5% for ES and the FZ0 score
 
 
 def _window(as_of: dt.date, positions: pd.Series, history: pd.DataFrame, n: int) -> tuple:  # last n days + values
-    assert_before_lock(as_of + dt.timedelta(days=1))  # the forecast's target day must be before the lock too
+    assert_outside_lock(as_of + dt.timedelta(days=1))  # the forecast's target day must not be a locked day
     h = history.loc[:as_of, positions.index]  # only data known at as_of, only what we hold
     if len(h) < n:  # not enough history yet
         raise ValueError(f"need {n} days of returns before {as_of}, have {len(h)}")  # say what is short

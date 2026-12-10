@@ -1,0 +1,39 @@
+# Daily live run on GitHub Actions (ARCHITECTURE §7, ADR 0017).
+# Off until the Iceberg catalog moves to R2 (ADR 0004): today the tables live on the laptop, which runs
+# scripts/daily.ps1 instead. To switch on: add the R2 secrets, then set the repository variable CANARY_ACTIONS to "on".
+name: daily  # name shown in the Actions tab
+
+on:  # when it runs
+  schedule:  # cron is in UTC
+    - cron: "30 1 * * 2-6"  # 01:30 UTC = 07:00 IST, Tuesday to Saturday
+  workflow_dispatch: {}  # a manual "Run workflow" button
+
+permissions:  # what the built-in token may do
+  contents: write  # push the sealed forecast
+  issues: write  # open an issue on a problem (GitHub then emails you)
+
+jobs:  # one job
+  daily:  # its id
+    if: vars.CANARY_ACTIONS == 'on'  # skipped until R2 is ready
+    runs-on: ubuntu-latest  # a fresh Linux machine each run
+    timeout-minutes: 60  # stop a stuck run
+    steps:  # in order
+      - uses: actions/checkout@v4  # the repo
+      - uses: astral-sh/setup-uv@v6  # uv (Python + packages)
+      - run: uv sync --frozen  # install exactly what uv.lock says
+      - name: Daily run  # fetch, build, score, seal, alert (3 retries per download inside)
+        id: run  # referenced below
+        env:  # settings for this step
+          GH_TOKEN: ${{ github.token }}  # lets canary open issues
+        run: uv run canary daily  # exit 1 = failed, and an issue was opened
+      - name: Commit as AlanChrist-A  # also keeps the schedule alive (60-day rule)
+        if: always()  # commit whatever was written, even after a failure
+        run: |  # shell commands
+          git add docs/results/live docs/results/live_record.md  # public results only
+          git -c user.name=AlanChrist-A -c user.email=alanchrist@student.tce.edu commit -m "live: daily run $(date -u +%F)" || echo "nothing new"  # author is you only
+          git push  # publish
+      - name: Issue if the job broke before canary could report  # e.g. install failed
+        if: failure() && steps.run.outcome != 'failure'  # canary already opened its own issue
+        env:  # settings for this step
+          GH_TOKEN: ${{ github.token }}  # lets gh open issues
+        run: gh issue create --title "Daily workflow failed $(date -u +%F)" --body "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"  # link to the log

@@ -100,6 +100,33 @@ def backtest() -> None:  # Phase 6: walk-forward M1-M6 over 2013-2024, tests, ve
     print("wrote backtest_dev.md, backtest_breaches.png, backtest_yearly.png")  # done
 
 
+@app.command()  # `canary daily` or `canary daily --date 2026-12-10`
+def daily(date: str = typer.Option(None, help="run date (YYYY-MM-DD); default today in India")) -> None:  # Phase 7
+    import datetime as dt  # dates
+
+    from canary import live  # imported here so other commands stay fast
+    from canary.config import load_env  # GH_TOKEN for alerts
+
+    load_env()  # read .env if it exists
+    out = live.run(dt.date.fromisoformat(date) if date else None)  # fetch, build, score, seal, alert
+    print(out)  # summary
+    raise typer.Exit(code=1 if out["status"] == "failed" else 0)  # a failed run shows as an error
+
+
+@app.command("live-record")  # `canary live-record`
+def live_record() -> None:  # weekly: the live track record so far
+    from canary import live  # imported here so other commands stay fast
+
+    print(live.record())  # write docs/results/live_record.md and show it
+
+
+@app.command()  # `canary retrain`
+def retrain() -> None:  # monthly: record the M4/M6 t refit
+    from canary import live  # imported here so other commands stay fast
+
+    print(live.t_refit())  # write docs/results/live/t_df.json and log to MLflow
+
+
 @app.command()  # `canary killshot`
 def killshot() -> None:  # run the Phase 0 VaR feasibility test
     from canary import killshot as ks  # imported here so other commands stay fast

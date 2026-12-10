@@ -27,3 +27,18 @@ def assert_before_lock(day: dt.date) -> None:  # stops the program if `day` reac
     start, _ = locked_window()  # only the first locked day matters here
     if day >= start:  # that day or any later one is off limits
         raise ValueError(f"{day} is inside the locked window (starts {start}). Only `canary open-locked` may use it.")
+
+
+def assert_outside_lock(day: dt.date) -> None:  # live run: refuses a forecast or score for any locked day
+    start, end = locked_window()  # both ends of the lock
+    if start <= day <= end:  # inside the window (days after it are live and allowed)
+        raise ValueError(f"{day} is inside the locked window ({start} to {end}). Only `canary open-locked` may use it.")
+
+
+def load_env(path: Path = ROOT / ".env") -> None:  # copy KEY=value lines from .env into the environment
+    if not path.exists():  # no .env yet: nothing to load
+        return  # keep going without it
+    for line in path.read_text(encoding="utf-8").splitlines():  # one setting per line
+        key, sep, value = line.strip().partition("=")  # "GH_TOKEN=abc" -> ("GH_TOKEN", "=", "abc")
+        if sep and not key.startswith("#"):  # a real setting, not a comment
+            os.environ.setdefault(key.strip(), value.strip().strip('"'))  # a value already set wins

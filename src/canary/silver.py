@@ -55,7 +55,12 @@ def build_prices(yahoo: pd.DataFrame, fx: pd.DataFrame, currencies: dict) -> tup
     return prices[cols], pd.DataFrame(rejects, columns=["symbol", "date", "adj_close"])  # both tables
 
 
-def build_series(yahoo: pd.DataFrame, fred: pd.DataFrame) -> pd.DataFrame:  # yields and VIX, own calendars
+def build_series(yahoo: pd.DataFrame, fred: pd.DataFrame, treasury: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Yields and VIX on their own calendars. Treasury fills only days FRED has not published yet."""  # job
+    if treasury is not None and len(treasury):  # daily run: today's yield before FRED has it
+        have = set(zip(fred["series"], fred["date"]))  # (series, day) pairs FRED already has
+        new = treasury[[(s, d) not in have for s, d in zip(treasury["series"], treasury["date"])]]  # only the missing ones
+        fred = pd.concat([fred, new], ignore_index=True)  # FRED wins wherever both exist
     vix = yahoo[yahoo["symbol"] == "^INDIAVIX"][["symbol", "date", "close"]]  # India VIX level
     vix = vix.rename(columns={"symbol": "series", "close": "value"})  # same columns as FRED
     out = pd.concat([fred[["series", "date", "value"]], vix], ignore_index=True)  # one long table
@@ -97,7 +102,8 @@ def run(catalog=None, report_path=None) -> dict:  # build, check, write
     fred = _latest(catalog, "bronze.fred", ["series", "date"])  # yields + US VIX
     fx = build_fx(ecb)  # USD/INR
     prices, rejects = build_prices(yahoo, fx, universe()["instruments"])  # instruments in INR
-    series = build_series(yahoo, fred)  # yields and VIX
+    tsy = _latest(catalog, "bronze.treasury", ["series", "date"]) if catalog.table_exists("bronze.treasury") else None  # Treasury rows, if the daily run loaded any
+    series = build_series(yahoo, fred, tsy)  # yields and VIX (Treasury fills FRED's one-day lag)
     checks = quality.check_silver(prices, fx, series)  # Great Expectations
     if any(c["failed"] for c in checks):  # a broken rule stops the pipeline
         raise RuntimeError(f"data checks failed, silver not written: {[c for c in checks if c['failed']]}")

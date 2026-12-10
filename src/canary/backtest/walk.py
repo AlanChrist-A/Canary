@@ -24,13 +24,13 @@ LEVEL = 0.05  # significance level for every test
 CR = 1e7  # 1 crore rupees
 
 
-def inputs(catalog=None) -> tuple:  # gold tables -> (returns, units, prices, loss)
+def inputs(catalog=None, ns: str = "gold") -> tuple:  # gold (or live) tables -> (returns, units, prices, loss)
     catalog = catalog or get_catalog()  # open the catalog
-    returns, positions = load(catalog)  # daily returns, units per rebalance
-    p = catalog.load_table("gold.prices_inr").scan().to_pandas()  # long prices
+    returns, positions = load(catalog, ns)  # daily returns, units per rebalance
+    p = catalog.load_table(f"{ns}.prices_inr").scan().to_pandas()  # long prices
     prices = p.pivot(index="date", columns="symbol", values="price_inr").sort_index()  # one column per asset
     units = positions.pivot(index="rebalance_date", columns="symbol", values="units").sort_index()  # per rebalance
-    pnl = catalog.load_table("gold.pnl_hypothetical").scan().to_pandas()  # P&L per holding per day
+    pnl = catalog.load_table(f"{ns}.pnl_hypothetical").scan().to_pandas()  # P&L per holding per day
     loss = -pnl.groupby("date")["pnl_inr"].sum().sort_index()  # fund loss per day (positive = lost money)
     return returns, units, prices, loss  # everything the walk needs
 
