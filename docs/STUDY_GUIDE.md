@@ -1,7 +1,7 @@
 # Canary Study Guide
 
 **What this is:** your map for learning Canary from its code. It is written in simple terms and updated at the end of every phase.
-**Status:** Phases 0-6 done; Phase 7 (daily live run) built and collecting its first 10 runs; Phase 8 next.
+**Status:** Phases 0-6 and 8 done; Phase 7 (daily live run) built and collecting its first 10 runs; Phase 9 (open the locked window once) next.
 
 ## 1. How to study this project
 1. Read [ARCHITECTURE.md](ARCHITECTURE.md) sections 1-3. They explain what Canary does and why.
@@ -50,6 +50,12 @@
 | Late source | A market was open on day T but its value for T has not arrived; the run stops rather than guess. |
 | Exchange calendar | The official list of days an exchange trades, so a holiday is not mistaken for missing data. |
 | Idempotent run | Running the same day twice gives the same files: sealed files are never rewritten, scores are rebuilt. |
+| GARCH(1,1) | Tomorrow's variance = a constant + a share of today's squared move + a share of today's variance. |
+| LightGBM | Many small decision trees added one after another, each fixing the last ones' mistakes. |
+| Data leakage | The model sees something it could not have known at forecast time; the test changes the future and checks nothing moves. |
+| In-sample vs out-of-sample | How well a model fits the days it learned from vs new days; flexible models look better in-sample than they are. |
+| Calibration | Turning a model's raw output into the right scale (here, log of a move into a volatility). |
+| One-sided test | Asks "is A better than B?", not "are they different?"; the keep-ML rule uses one. |
 
 ## 3. Files and how they connect
 
@@ -202,6 +208,24 @@
 - **Live needs locked data as input.** A 500-day window in December 2026 is entirely locked, so "inputs only" is written down and guarded.
 - **Rerun = no change.** The second run of 2026-12-10 produced byte-identical files.
 - **Sealed means before the outcome.** A test run at 16:00 IST forecast a day on which India had already closed, so that forecast was thrown away; the record starts with a 07:00 run.
+
+### Phase 8 (Q2 volatility study)
+| File | What it does | Read it for |
+|---|---|---|
+| `src/canary/vol.py` | Portfolio returns at tonight's holdings, LightGBM features, GARCH and LightGBM forecasts, M5 as portfolio FHS, the keep-ML rule, the results page | How a volatility model plugs into VaR |
+| `tests/test_vol.py` | Leakage tests (future changes, US VIX lag), GARCH sanity, VaR scales with sigma, keep rule | How to prove a model cannot see the future |
+| `docs/adr/0018-q2-volatility-study.md` | Every Phase 8 choice, the result and the diagnosis | Why ML lost |
+| `docs/results/q2_volatility.md` | The comparison table and decision | The answer to Q2 (development window) |
+
+**Flow:** `canary q2` → for each day 2013-2024: tonight's holdings → portfolio returns → GARCH (up to 1,000 days to the refit day) and LightGBM (2011 to the refit day) forecast tomorrow's sigma → M5 portfolio FHS with that sigma → Phase 6 tests and gate → keep-ML rule → `q2_volatility.md`, `gold.q2_forecasts`.
+
+**Lessons from Phase 8:**
+- **"No gain" is a result.** LightGBM breached 156 times against 31 expected; the pre-registered rule says no gain from ML, and that is reported as is.
+- **Calibrate on unseen data.** The scale factor measured on the training rows was 1.56 where new data needed 2.33, because the trees fit their training days too well.
+- **Trees cannot extrapolate.** In March 2020 LightGBM forecast 0.4% while GARCH forecast 2.2%: trees never predict beyond what they were trained on.
+- **Do not fix after looking.** Out-of-fold calibration might help, but trying it now would be tuning on the result, so it is only noted.
+- **The baseline can fail too.** M5+GARCH has the right breach count and Z2 but its breaches cluster, so it also fails the gate.
+- **Check thread settings.** LightGBM ran 20 times faster on one thread for small data, with identical trees.
 
 ## 4. How to review the code
 - Does every line have a true, simple comment?

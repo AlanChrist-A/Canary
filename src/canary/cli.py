@@ -100,6 +100,15 @@ def backtest() -> None:  # Phase 6: walk-forward M1-M6 over 2013-2024, tests, ve
     print("wrote backtest_dev.md, backtest_breaches.png, backtest_yearly.png")  # done
 
 
+@app.command()  # `canary q2`
+def q2() -> None:  # Phase 8: M5+GARCH vs M5+LightGBM over 2013-2024, keep-ML rule
+    from canary import vol  # imported here so other commands stay fast
+
+    k = vol.run()  # takes a while: two model fits per day
+    print(f"keep ML: {k['keep']} (DM {k['dm']:.2f}, one-sided p {k['p']:.3f}, lost gate tests: {k['lost']})")  # verdict
+    print("wrote q2_volatility.md")  # done
+
+
 @app.command()  # `canary daily` or `canary daily --date 2026-12-10`
 def daily(date: str = typer.Option(None, help="run date (YYYY-MM-DD); default today in India")) -> None:  # Phase 7
     import datetime as dt  # dates

@@ -134,3 +134,9 @@ Otherwise the result is reported as **"no gain from ML"**, which is an accepted 
 - **Why:** the ETF's prices start on 2018-05-14. M1a needs 250 days of returns and M2-M6 need 500, so no method could forecast from June 2018 to mid-2020.
 - **When:** found by the first backtest run, which stopped with an error before producing any result. No breach count, test or score had been seen.
 - **Effect:** gold positions and hypothetical P&L were rebuilt. Details: [ADR 0016](../adr/0016-backtest-conventions.md).
+
+## Amendment (post-hoc), 2026-12-10: GARCH fits on fewer than 1,000 days early on
+- **What changed:** GARCH fits on up to the last 1,000 days and at least 500. Until about 2015 fewer than 1,000 days exist, so it uses all of them.
+- **Why:** the data starts on 2011-01-03, so the first Q2 forecasts in January 2013 have only about 500 days of history.
+- **When:** decided before the first Q2 run finished. No Q2 forecast, test or score had been seen.
+- **Also fixed then (not in §2):** how the forecast plugs into M5, the return series, and how log|return| becomes a volatility. Details: [ADR 0018](../adr/0018-q2-volatility-study.md).
