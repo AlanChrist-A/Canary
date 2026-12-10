@@ -20,7 +20,7 @@ dependencies = [
     "great-expectations>=1.5",
     "openpyxl>=3.1.5",
     "mlflow>=3.1",                   # logs every risk run (settings + numbers) to a local store
-    "exchange-calendars>=4.13.4",
+    "exchange-calendars>=4.13.4",    # official NSE/BSE and NYSE holiday calendars (daily late-source check)
 ]
 
 [project.scripts]
