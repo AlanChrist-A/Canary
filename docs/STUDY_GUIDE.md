@@ -27,6 +27,11 @@
 | Duration | Roughly how many % a bond's price falls when its yield rises by 1%. |
 | Convexity | The curve in that relationship: big yield moves hurt a little less than duration says. |
 | Hypothetical P&L | Yesterday's holdings revalued at today's prices (the Basel backtesting convention). |
+| Pre-registration | Writing down the questions and pass rules before seeing any result, so they cannot be bent to fit. |
+| p-value | How surprising the result would be if nothing special were going on; below 5% we call it "significant". |
+| Multiple testing | Run 21 tests at 5% and about one will fail by luck; Holm-Bonferroni makes each test stricter to stop that. |
+| Scoring function (FZ0) | One number that rates a VaR+ES forecast against the real loss; lower is better. |
+| Diebold-Mariano | Tests whether one method's average score is really lower than another's, or just luck. |
 
 ## 3. Files and how they connect
 
@@ -107,6 +112,21 @@
 - **A missing bond is held as cash, and the report says so.** Before May 2018 there is no daily Indian bond price, so that 15% earns 0% until your G-Sec index CSV arrives.
 - **"Header only" is also empty.** Yahoo sent Citigroup 2022 as a file with just the column names ("possibly delisted"). The bronze guard now treats header-only files like empty ones, so they are never cached.
 - **Check with a second, independent tool.** Excel recalculates the P&L from raw inputs with its own formulas, so a bug in the Python would show up as a gap.
+
+### Phase 4 (pre-registration)
+| File | What it does | Read it for |
+|---|---|---|
+| `docs/results/questions.md` | Freezes Q1-Q3: methods and windows, every test and pass rule, Holm correction, the Q2 keep-ML rule, the Q3 grid, and what we never claim | The rules every later result is judged by |
+| `tests/test_prereg.py` | Fails if a required part of the file is deleted | Guarding the promise |
+
+**Flow:** no code runs. The file is committed first; Phase 6 results must have later commit times than it.
+
+**Lessons from Phase 4:**
+- **Decide the rules before the results.** If you choose the test after seeing the numbers, you can always find one that "passes".
+- **Gate, then score.** A method must first get the breach count and clustering right; only then does the lowest FZ0 score win.
+- **Same level for a joint score.** FZ0 needs VaR and ES at the same level, so methods also give VaR 97.5% for scoring; coverage tests still use VaR 99%.
+- **"No gain" is a valid answer.** ML is kept only if it is clearly better, so a negative Q2 result is still a result.
+- **Changes later are allowed but labelled.** Anything changed after this file is reported as post-hoc.
 
 ## 4. How to review the code
 - Does every line have a true, simple comment?

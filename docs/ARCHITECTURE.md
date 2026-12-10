@@ -1,6 +1,6 @@
 # Canary: Architecture and System Design
 
-**Status:** approved by the user on 2026-12-01. Phase 0 done on 2026-12-02 (NSE source change: ADR 0013). Phase 1 (bronze layer) done on 2026-12-04. Phase 2 (silver) done on 2026-12-05. Phase 3 (portfolio, positions, P&L) done on 2026-12-10 (ADR 0014).
+**Status:** approved by the user on 2026-12-01. Phase 0 done on 2026-12-02 (NSE source change: ADR 0013). Phase 1 (bronze layer) done on 2026-12-04. Phase 2 (silver) done on 2026-12-05. Phase 3 (portfolio, positions, P&L) done on 2026-12-10 (ADR 0014). Phase 4 (pre-registration) done on 2026-12-10 ([questions.md](results/questions.md)).
 **Rules:** follow [BUILD_RULES.md](BUILD_RULES.md). Every code file has a simple comment on every line.
 **Earlier summary:** `CC_DE_AIML/Bank Risk Engine plan.md`. Where it differs from these docs, these docs win.
 **Evidence tags:** [Decided] = chosen by you · [Verified] = checked in a primary source · [Verify in Phase 0] = must be checked before we rely on it · [Default] = my proposal, safe to change · [Estimate] = my calculation.
@@ -21,7 +21,7 @@
 3. **Real bank data engineering.** Two markets, two currencies, different trading calendars, corporate actions, late data, a cross-check between two sources, and "as known on that date" history using Apache Iceberg.
 4. **An honest compute benchmark.** It measures when Spark actually beats NumPy and DuckDB, instead of assuming it does.
 
-### The three pre-registered questions [Decided in Phase 4, before any backtest results]
+### The three pre-registered questions [Decided in Phase 4: [questions.md](results/questions.md)]
 | # | Question | How it is answered |
 |---|---|---|
 | Q1 | Which risk method gives the most reliable 99% VaR and 97.5% ES for this fund? | Basel traffic light, Kupiec, Christoffersen, an ES backtest and a scoring-loss comparison |
@@ -193,14 +193,14 @@ Free RAM today: **3.1 GB** (measured 2026-12-01). The Airflow docs recommend at 
 
 Plus **component VaR**, which shows how much each holding contributes to total risk. Random methods use fixed seeds, and the convergence of M6 is charted.
 
-### Backtests (Phase 6, decided in Phase 4)
+### Backtests (Phase 6, frozen in [questions.md](results/questions.md))
 | Test | What it checks |
 |---|---|
 | Basel traffic light (250 days) | Green 0-4 breaches, yellow 5-9, red 10+ |
 | Kupiec POF | Is the breach count about right? |
 | Christoffersen independence and conditional coverage | Do breaches cluster together? |
-| Acerbi-Szekely ES test (Z2) [Default] | Is the average loss beyond VaR about right? |
-| FZ0 joint VaR/ES score + Diebold-Mariano test [Default] | Which method is better overall, and is the gap real? |
+| Acerbi-Szekely ES test (Z2) [Decided] | Is the average loss beyond VaR about right? |
+| FZ0 joint VaR/ES score + Diebold-Mariano test [Decided] | Which method is better overall, and is the gap real? |
 
 **Honesty note:** at 99%, one year gives only about 2.5 expected breaches, so short windows prove little. The report states the uncertainty and corrects for running many tests.
 
@@ -208,7 +208,7 @@ Plus **component VaR**, which shows how much each holding contributes to total r
 GARCH(1,1) is the baseline. LightGBM uses point-in-time features: past realised volatilities, VIX and India VIX, all lagged so that no future data leaks in. Each forecast feeds into M5, and the ML version is kept only if the backtests improve.
 
 ### Q3 Spark benchmark
-The same M6 simulation runs in NumPy, DuckDB and PySpark (local Docker) at increasing scenario counts (10k to 10M) and synthetic portfolio sizes. We measure wall time and peak RAM, then find and fix one real Spark bottleneck (for example shuffle, skew or a missing broadcast). [Default sizes, set in Phase 4]
+The same M6 simulation runs in NumPy, DuckDB and PySpark (local Docker) at increasing scenario counts (10k to 10M) and synthetic portfolio sizes. We measure wall time and peak RAM, then find and fix one real Spark bottleneck (for example shuffle, skew or a missing broadcast). [Sizes decided in Phase 4: 10k-10M scenarios × 11/100/1,000 assets]
 
 ---
 
@@ -283,7 +283,7 @@ Canary/
 |---|---|
 | Exact single stocks and the dated 2006 source | Done: ADR 0014 |
 | Final weights | Done: ADR 0014 |
-| Pass rules, windows and benchmark sizes | Phase 4 (pre-registration) |
+| Pass rules, windows and benchmark sizes | Done: [questions.md](results/questions.md) |
 | How to fetch the G-Sec index daily: approved scripted download, or an ETF proxy with a weekly manual refresh | Phase 0 |
 | Extras order | After Phase 14 |
 
