@@ -1,7 +1,7 @@
 # Canary Study Guide
 
 **What this is:** your map for learning Canary from its code. It is written in simple terms and updated at the end of every phase.
-**Status:** Phases 0-6, 8, 9 and 11 done. Phase 7 (live run) is collecting 10 runs in a row. Phase 10 (Spark benchmark) is built and still being measured. Phase 12 (dashboard) is [live](https://canary-risk.hammer-time-web.workers.dev). Phase 13 (release) is built. Phase 14: the script and interview pack are written; the video is not recorded.
+**Status:** Phases 0-6, 8, 9 and 11 done. Phase 7 (live run) is collecting 10 runs in a row. Phase 10 (Spark benchmark) is built and still being measured. Phase 12 (dashboard) is [live](https://canary.alanchrist.workers.dev). Phase 13 (release) is built. Phase 14: the script and interview pack are written; the video is not recorded.
 
 ## 1. How to study this project
 1. Read [ARCHITECTURE.md](ARCHITECTURE.md) sections 1-3. They explain what Canary does and why.

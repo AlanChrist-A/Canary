@@ -1,7 +1,7 @@
 // Cloudflare settings for the public dashboard: one static page, no server code (ADR 0022).
 // Deploy: npx wrangler deploy -c cloudflare/wrangler.jsonc
 {
-  "name": "canary-risk", // the project name on Cloudflare, part of the web address
+  "name": "canary", // the project name on Cloudflare, part of the web address
   "compatibility_date": "2026-12-07", // Cloudflare behaves as it did on this date
   "assets": {
     "directory": "./public", // only this folder is uploaded
