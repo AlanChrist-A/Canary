@@ -118,7 +118,7 @@
 | Backtest tests | Our own code, checked against textbook examples [Default] | Kupiec, Christoffersen, traffic light, ES test. Writing them ourselves is the learning point |
 | Experiment tracking | MLflow, local [Decided] | Every backtest run stores its settings and scores |
 | Big compute | PySpark **4.1.x** in Docker (`apache/spark:4.1.4-python3`) + `iceberg-spark-runtime-4.1_2.13:1.11.0` [Decided: local first] | Q3 benchmark only. Pinned to 4.1 because Iceberg has no runtime for PySpark 4.2+ yet (latest PySpark is 4.3.0) [Verified 2026-12-01] |
-| Dashboard | Streamlit on Community Cloud [Decided] | Read-only results plus stress shock sliders. Sleeps after 12 h with no visitors [Verified] |
+| Dashboard | Streamlit, run in the browser with stlite, hosted on Cloudflare (ADR 0022) | Read-only results plus stress shock sliders. No server, so it never sleeps |
 | Alerts | GitHub issue + email [Decided] | Breach, failed run, source mismatch, late data |
 | Tests | pytest + Hypothesis [Default] | Unit tests, property tests (for example ES ≥ VaR) and data tests |
 | Packaging | Docker Compose for Airflow + Spark only [Decided] | Postgres, Kafka etc. are not needed |
@@ -239,7 +239,7 @@ The same M6 simulation runs in NumPy, DuckDB and PySpark (local Docker) at incre
 
 **Stress sliders [Decided]:** Nifty move, S&P move, USD/INR move, US yield move in basis points, India G-Sec move → instant P&L in ₹ on today's positions. These use only position values and sensitivities, so no raw price history is published.
 
-**Data:** reads only `results/` from the public repo. If the app sleeps, the first visitor wakes it in about a minute [Verified: sleeps after 12 h].
+**Data:** reads only `results/` from the public repo. It runs in the visitor's browser (ADR 0022), so the first load takes up to a minute.
 
 ---
 

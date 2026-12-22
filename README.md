@@ -4,6 +4,8 @@
 
 Canary forecasts how much the fund could lose on its next trading day (99% VaR and 97.5% Expected Shortfall). It commits each forecast publicly before the result is known, and it tests which risk method works on years the methods never saw.
 
+**[Open the live dashboard](https://canary-risk.hammer-time-web.workers.dev)** (the first visit takes up to a minute, because it loads Python into your browser)
+
 ## Results
 
 | Question | Answer | Evidence |

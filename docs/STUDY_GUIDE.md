@@ -1,7 +1,7 @@
 # Canary Study Guide
 
 **What this is:** your map for learning Canary from its code. It is written in simple terms and updated at the end of every phase.
-**Status:** Phases 0-6, 8, 9 and 11 done. Phase 7 (live run) is collecting 10 runs in a row. Phase 10 (Spark benchmark) is built and still being measured. Phase 12 (dashboard) works locally and is not deployed yet. Phase 13 (release) is built. Phase 14: the script and interview pack are written; the video is not recorded.
+**Status:** Phases 0-6, 8, 9 and 11 done. Phase 7 (live run) is collecting 10 runs in a row. Phase 10 (Spark benchmark) is built and still being measured. Phase 12 (dashboard) is [live](https://canary-risk.hammer-time-web.workers.dev). Phase 13 (release) is built. Phase 14: the script and interview pack are written; the video is not recorded.
 
 ## 1. How to study this project
 1. Read [ARCHITECTURE.md](ARCHITECTURE.md) sections 1-3. They explain what Canary does and why.
@@ -295,10 +295,12 @@
 | File | What it does | Read it for |
 |---|---|---|
 | `app/streamlit_app.py` | Eight pages that read only `docs/results/` | How little code a data app needs |
-| `app/requirements.txt` | The two packages Streamlit Community Cloud installs | Why the app does not need the whole project |
+| `cloudflare/public/index.html` | Runs the same app inside the visitor's browser with stlite, using files from GitHub | How a Python app can live on a static host |
+| `docs/adr/0022-dashboard-on-cloudflare.md` | Why Cloudflare and not Streamlit Cloud | The trade-offs |
 | `tests/test_app.py` | Every page renders; no price-like field is in any committed data file | Testing a web app without a browser |
 
 **Lessons from Phase 12:**
+- **A Python app does not always need a server.** Pyodide is Python compiled for browsers, so the visitor's own machine runs the dashboard.
 - **Publish sensitivities, not prices.** The sliders need only position values, betas and duration, so no licensed data leaves the laptop.
 - **Show stale data as stale.** The first page warns when the newest forecast is more than 5 days old.
 

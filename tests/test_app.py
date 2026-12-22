@@ -1,6 +1,7 @@
 """Phase 12: every dashboard page works, and no raw price is published."""  # what is tested
 
 import json  # result files
+import re  # file names inside the code
 import subprocess  # git
 from pathlib import Path  # file paths
 
@@ -50,3 +51,13 @@ def test_every_other_page_renders(monkeypatch):  # call each page's code directl
     for call in calls:  # one page at a time
         at = testing.AppTest.from_string(head + call, default_timeout=60).run()  # render it
         assert not at.exception, call  # no error
+
+
+def test_cloudflare_page_lists_every_file_the_app_reads():  # a missing entry would break the public site only
+    page = (ROOT / "cloudflare" / "public" / "index.html").read_text(encoding="utf-8")  # the static page
+    app_code = Path(APP).read_text(encoding="utf-8")  # the dashboard
+    names = set(re.findall(r'"([\w/]+\.(?:md|json))"', app_code)) | {"live/scores.csv"}  # results it opens
+    for name in list(names):  # charts inside the reports
+        if name.endswith(".md") and (ROOT / "docs/results" / name).exists():  # already produced
+            names |= set(re.findall(r"!\[[^\]]*\]\(([^)]+)\)", (ROOT / "docs/results" / name).read_text(encoding="utf-8")))
+    assert len(names) > 7 and not [n for n in names if f'"{n}"' not in page]  # all listed

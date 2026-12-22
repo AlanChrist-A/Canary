@@ -17,3 +17,6 @@ mlflow.db
 airflow/logs/
 spark-warehouse/
 .local/
+
+# Cloudflare deploy tool state
+.wrangler/

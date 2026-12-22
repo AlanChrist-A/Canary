@@ -59,4 +59,4 @@ Short answers to say out loud. Every number comes from `docs/results/`.
 | 1:30 | Crisis Replay, then move a stress slider | "Here is 2008 on today's fund. And here is any shock you like." |
 | 1:50 | README limitations | "These are the limits I know about." |
 
-Record with the Windows Snipping Tool (Win + Shift + R). Wake the dashboard first: it sleeps after 12 hours without visitors.
+Record with the Windows Snipping Tool (Win + Shift + R). Open the [dashboard](https://canary-risk.hammer-time-web.workers.dev) before recording: the first load takes up to a minute.
