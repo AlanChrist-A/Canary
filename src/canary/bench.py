@@ -33,6 +33,9 @@ RUNS = 5  # timed runs after 1 warm-up
 CUTOFF = 30 * 60  # seconds allowed for the warm-up run
 RAM_CAP = 3 * 1024**3  # 3 GB for every engine
 SEED = 42  # same seed as the risk engine
+MAX_LOAD = 40.0  # a cell starts only when other programs use less than this % of the CPU (ADR 0020 amendment)
+SPARE_RAM = 1.0 * 1024**3  # RAM always left for other programs
+ROWS = WORK / "rows.json"  # every measured cell, saved after each one so the queue can resume
 
 
 def fund_inputs() -> tuple[np.ndarray, np.ndarray, float]:  # the real fund's covariance, values and t df
@@ -100,7 +103,8 @@ def duckdb_con(chol: np.ndarray, v: np.ndarray):  # a DuckDB connection holding 
     import duckdb  # imported here so the parent process stays light
 
     con = duckdb.connect()  # in-memory database
-    con.execute(f"SET memory_limit='2500MB'; SET temp_directory='{(WORK / 'duck_tmp').as_posix()}'")  # spill below 3 GB
+    con.execute(f"SET memory_limit='2500MB'; SET temp_directory='{(WORK / 'duck_tmp').as_posix()}'; "
+                "SET max_temp_directory_size='10GB'")  # spill below 3 GB of RAM, and never fill the disk
     i, j = np.tril_indices(len(v))  # lower triangle positions
     con.execute("CREATE TABLE chol(i INT, j INT, l DOUBLE)")  # L as rows
     con.executemany("INSERT INTO chol VALUES (?, ?, ?)", list(zip(i.tolist(), j.tolist(), chol[i, j].tolist())))  # fill
@@ -141,14 +145,18 @@ def cell(engine: str, k: int, n: int, runs: int = RUNS, tuned: bool = False) -> 
     reader = threading.Thread(target=lambda: lines.extend(p.stdout), daemon=True)  # collect output
     reader.start()  # in the background
     peak, start, status = 0, time.monotonic(), "ok"  # watch state
+    seen = start  # last time this loop ran
     while p.poll() is None:  # still running
+        gap, seen = time.monotonic() - seen, time.monotonic()  # time since the last look
+        if gap > 60 or on_battery():  # the laptop slept or was unplugged: the timing is worthless
+            status = "interrupted"  # not a result; the queue tries again later
         if engine != "spark":  # host engines: sum RSS of the process tree
             try:  # the process may end between calls
                 tree = [psutil.Process(p.pid)] + psutil.Process(p.pid).children(recursive=True)  # it and its children
                 peak = max(peak, sum(q.memory_info().rss for q in tree))  # total resident memory
             except psutil.NoSuchProcess:  # it just ended
                 break  # stop watching
-            if peak > RAM_CAP:  # over budget
+            if peak > RAM_CAP and status == "ok":  # over budget
                 status = "did not finish (RAM)"  # frozen rule
         warm = any(s.startswith("WARM") for s in lines)  # warm-up done?
         if not warm and time.monotonic() - start > CUTOFF:  # warm-up too slow
@@ -156,7 +164,9 @@ def cell(engine: str, k: int, n: int, runs: int = RUNS, tuned: bool = False) -> 
         if warm and time.monotonic() - start > CUTOFF * (runs + 1):  # timed runs stuck
             status = "did not finish (30 min)"  # same rule per run
         if status != "ok":  # stop the cell
-            subprocess.run(["docker", "rm", "-f", "canary-bench"], capture_output=True, check=False) if engine == "spark" else p.kill()  # kill
+            subprocess.run(["docker", "rm", "-f", "canary-bench"], capture_output=True, check=False) if engine == "spark" else None  # ours only
+            for q in [*psutil.Process(p.pid).children(recursive=True), p] if p.poll() is None else []:  # child, then parent
+                q.kill()  # stop it
             break  # done watching
         time.sleep(0.05)  # poll 20 times a second
     p.wait()  # reap the child
@@ -172,20 +182,40 @@ def cell(engine: str, k: int, n: int, runs: int = RUNS, tuned: bool = False) -> 
             "times_s": times, "peak_mb": round(peak / 2**20) if peak > 0 else None, "var99": var, "es975": es, "tuned": tuned}
 
 
-def grid(engines=ENGINES, sizes=SIZES, scenarios=SCENARIOS, log=print) -> list[dict]:  # every cell, smallest first
-    rows = []  # results
-    for engine in engines:  # each engine
-        for k in sizes:  # each portfolio size
-            failed = None  # first failure at this size
-            for n in scenarios:  # growing scenario counts
-                if failed:  # a smaller cell already failed
-                    r = {"engine": engine, "k": k, "n": n, "status": f"skipped ({failed} at smaller n)"}  # frozen skip rule
-                else:  # run it
-                    r = cell(engine, k, n)  # one cell
-                    failed = None if r["status"] == "ok" else r["status"]  # remember a failure
-                rows.append(r)  # keep it
-                log(r)  # show progress
-    return rows  # all cells
+def on_battery() -> bool:  # unplugged laptops slow the CPU down
+    b = psutil.sensors_battery()  # None on a desktop
+    return b is not None and not b.power_plugged  # True = running on battery
+
+
+def ram_need(engine: str, k: int, n: int) -> float:  # rough RAM one cell needs, so it never pushes others out
+    return min(RAM_CAP, 2 * 1024**3 if engine == "spark" else 0.3 * 1024**3 + 5 * 8 * n * k)  # about 5 n x k arrays
+
+
+def room(need: float) -> str | None:  # why a cell must wait, or None when there is room
+    if on_battery():  # slow CPU, and a long job would drain it
+        return "on battery"  # wait for the charger
+    free = psutil.virtual_memory().available  # RAM free right now
+    if free < need + SPARE_RAM:  # would push other programs out of RAM
+        return f"needs {(need + SPARE_RAM) / 2**30:.1f} GB free, has {free / 2**30:.1f}"  # wait for RAM
+    load = psutil.cpu_percent(interval=5)  # CPU used by everything else (our cell is not running yet)
+    return f"CPU {load:.0f}% busy" if load > MAX_LOAD else None  # wait for quiet
+
+
+def queue(done: list[dict], engines=ENGINES, sizes=SIZES, scenarios=SCENARIOS) -> list[tuple]:  # cells to measure
+    """Next cells as (engine, k, n, tuned), smallest first. The three engines of one size run back to back."""  # order
+    have = {(r["engine"], r["k"], r["n"], r["tuned"]) for r in done}  # already measured
+    dead = {(r["engine"], r["k"]): r["n"] for r in done if r["status"] != "ok"}  # where each series stopped
+    cells = [(e, k, n, False) for n in scenarios for k in sizes for e in engines  # the frozen grid
+             if n < dead.get((e, k), float("inf"))]  # frozen skip rule: nothing beyond a failure
+    if "spark" in engines and 100 in sizes and 1_000_000 in scenarios:  # the bottleneck fix, next to its "before"
+        i = cells.index(("spark", 100, 1_000_000, False)) + 1 if ("spark", 100, 1_000_000, False) in cells else 0  # place
+        cells.insert(i, ("spark", 100, 1_000_000, True))  # same cell, with cache()
+    return [c for c in cells if c not in have]  # what is left
+
+
+def skipped(rows: list[dict]) -> list[dict]:  # rows for the cells the frozen skip rule leaves out
+    return [{"engine": r["engine"], "k": r["k"], "n": n, "tuned": False, "status": f"skipped ({r['status']} at {r['n']:,})"}
+            for r in rows if r["status"] != "ok" for n in SCENARIOS if n > r["n"]]  # every larger count
 
 
 def check(rows: list[dict]) -> None:  # frozen correctness rule: VaR within 2% of NumPy at 1M+
@@ -203,6 +233,8 @@ def answer(rows: list[dict], k: int) -> int | None:  # smallest n where Spark's 
     for n in sorted({r["n"] for r in rows if r["k"] == k}):  # growing n
         s = t.get(("spark", n))  # Spark's time
         others = [t.get((e, n)) for e in ("numpy", "duckdb")]  # the others (None = did not finish)
+        if ("numpy", n) not in t or ("duckdb", n) not in t:  # not measured yet: no claim
+            continue  # next size
         if s is not None and all(o is None or s < o for o in others):  # Spark finished and is fastest
             return n  # the crossover
     return None  # never on this hardware
@@ -254,38 +286,56 @@ def write_md(rows: list[dict], hw: dict, tuning: dict | None, path: Path = OUT_M
     L += ["", "## Answer", "", "| Assets | Smallest scenario count where Spark beats both |", "|---|---|"]
     L += [f"| {k} | {f'{answer(rows, k):,}' if answer(rows, k) else 'never on this hardware'} |" for k in SIZES]
     L += ["", "![crossover](q3_crossover.png)", "", "## Every cell", "",
-          "| Engine | Assets | Scenarios | Status | Median s | Peak MB | VaR 99 (INR) | Gap to NumPy | Within 2% |",
-          "|---|---|---|---|---|---|---|---|---|"]
+          "| Engine | Assets | Scenarios | Status | Median s | Fastest-slowest s | Peak MB | VaR 99 (INR) | Gap to NumPy | Within 2% | Other CPU load before / after |",
+          "|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:  # one line per cell
         if r.get("tuned"):  # tuning rows go in their own section
             continue  # skip
         ok = {True: "yes", False: "**no**", None: "-"}[r.get("correct")]  # correctness flag
+        ts, load = r.get("times_s") or [], r.get("load_pct")  # the 5 runs; other programs' load
         gap = None if r.get("var_gap") is None else 100 * r["var_gap"]  # percent
         L.append(f"| {r['engine']} | {r['k']} | {r['n']:,} | {r['status']} | {_fmt(r.get('median_s'))} | "
-                 f"{r.get('peak_mb') or '-'} | {_fmt(r.get('var99'), 0)} | {_fmt(gap)}% | {ok} |")  # the row
+                 f"{f'{min(ts):.2f}-{max(ts):.2f}' if ts else '-'} | {r.get('peak_mb') or '-'} | {_fmt(r.get('var99'), 0)} | {_fmt(gap)}% | {ok} | "
+                 f"{f'{load[0]:.0f}% / {load[1]:.0f}%' if load else '-'} |")  # the row
     if tuning:  # before/after section
         L += ["", "## Spark bottleneck: before and after", ""] + tuning["text"]  # written by hand from the Spark UI
     path.write_text("\n".join(L) + "\n", encoding="utf-8")  # save
 
 
-def run_part(part: str) -> list[dict]:  # "spark" or "host": Docker is stopped between the two to free RAM
-    engines = ("spark",) if part == "spark" else ("numpy", "duckdb")  # which engines this part runs
-    for k in SIZES:  # build every inputs file before Docker or the catalog is needed
+def run(hours: float = 12.0) -> str:  # measure what is left, one cell at a time, only when there is room
+    for k in SIZES:  # build every inputs file first
         inputs(k)  # cached npz
-    if part == "spark":  # Docker is up now, so its VM size can be read
-        (WORK / "hardware.json").write_text(json.dumps(hardware(), indent=1), encoding="utf-8")  # frozen rule
-    if part == "spark":  # the bottleneck before/after, in the same quiet run
-        tuning = [cell("spark", 100, 1_000_000, tuned=t) for t in (False, True)]  # cell chosen in the Spark UI
-        (WORK / "tuning.json").write_text(json.dumps(tuning, indent=1), encoding="utf-8")  # keep them
-    rows = grid(engines)  # the cells
-    (WORK / f"rows_{part}.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")  # keep them
-    return rows  # results
+    (WORK / "hardware.json").write_text(json.dumps(hardware(), indent=1), encoding="utf-8")  # frozen rule
+    rows = json.loads(ROWS.read_text(encoding="utf-8")) if ROWS.exists() else []  # earlier cells
+    stop, tries = time.monotonic() + hours * 3600, {}  # give up waiting then; failed attempts per cell
+    while (todo := [c for c in queue(rows) if tries.get(c, 0) < 3]) and time.monotonic() < stop:  # work left
+        free = psutil.virtual_memory().available - SPARE_RAM  # RAM we may use
+        nxt = next((c for c in todo if ram_need(*c[:3]) <= free), todo[0])  # smallest cell that fits (need grows with n)
+        why = room(ram_need(*nxt[:3]))  # charger, RAM and CPU
+        if why:  # not now
+            print(f"{dt.datetime.now():%H:%M} waiting: {why}; {len(todo)} cells left", flush=True)  # say so
+            time.sleep(60)  # look again in a minute
+            continue  # same cell
+        before = psutil.cpu_percent(interval=2)  # other programs' load just before
+        r = cell(*nxt[:3], tuned=nxt[3])  # one cell
+        r["load_pct"] = [before, psutil.cpu_percent(interval=2)]  # and just after: shows how quiet it was
+        print(r, flush=True)  # progress
+        if r["status"] == "ok" or r["status"].startswith("did not finish"):  # a real result
+            rows.append(r)  # keep it
+            ROWS.write_text(json.dumps(rows, indent=1), encoding="utf-8")  # save at once
+        else:  # crashed or interrupted: not a result
+            tries[nxt] = tries.get(nxt, 0) + 1  # three tries, then left for a human
+    return f"{len(rows)} cells measured, {len(queue(rows))} left"  # summary
 
 
-def report() -> str:  # merge both parts, check, chart, write the report
-    rows = [r for p in ("host", "spark") for r in json.loads((WORK / f"rows_{p}.json").read_text(encoding="utf-8"))]  # all cells
+def report() -> str:  # check, chart, write the report
+    done = json.loads(ROWS.read_text(encoding="utf-8"))  # every measured cell
+    if left := queue(done):  # never publish an answer from half a grid
+        raise RuntimeError(f"{len(left)} cells not measured yet: {left[:3]} ...")  # run more first
+    tuning = [next(r for r in done if (r["engine"], r["k"], r["n"], r["tuned"]) == ("spark", 100, 1_000_000, t))
+              for t in (False, True)]  # before/after cells
+    rows = sorted([r for r in done if not r["tuned"]] + skipped(done), key=lambda r: (ENGINES.index(r["engine"]), r["k"], r["n"]))
     check(rows)  # frozen 2% rule
-    tuning = json.loads((WORK / "tuning.json").read_text(encoding="utf-8"))  # before/after cells
     hw = json.loads((WORK / "hardware.json").read_text(encoding="utf-8"))  # recorded while Docker was up
     OUT_JSON.write_text(json.dumps({"hardware": hw, "cells": rows, "tuning": tuning}, indent=1), encoding="utf-8")  # raw numbers
     chart(rows)  # the crossover chart

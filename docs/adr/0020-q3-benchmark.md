@@ -17,3 +17,17 @@
 | Spark image | `docker/spark.Dockerfile`: `apache/spark:4.1.4-python3` + numpy 2.2.6, pyarrow 21.0.0, pandas 2.3.3 (mapInArrow needs all three) | Rebuildable by anyone |
 | Run order | Spark cells first, then Docker is shut down (`wsl --shutdown`) to free its VM, then NumPy and DuckDB | Only about 1.2 GB was free with Docker up |
 | Bottleneck | Found in the Spark UI REST API on 100 assets x 1M scenarios, fixed, and re-measured on the same cell with 5 timed runs each | Frozen rule |
+
+## Amendment, 2026-12-22: a queue that waits for room (before the grid)
+Seen before this change: a few smoke-test cells and one before/after pair for the Spark fix, none of them kept. The 2026-12-10 grid run was stopped with no output. The laptop is shared with other projects whose containers must keep running, so "Run order" above is replaced. The frozen grid, repeats, median, RAM cap and cut-off do not change.
+
+| Item | Choice | Why |
+|---|---|---|
+| Docker | Never shut down. Only our own `canary-bench` container is started or removed | Other projects are using it |
+| When a cell starts | Only when plugged in, with the cell's RAM plus 1 GB free, and other programs using at most 40% of the CPU | Does not slow the others, and a time measured at 100% load means nothing |
+| Order | Smallest scenario count first; for each size the three engines run back to back when RAM allows | All three see similar conditions |
+| Resume | Every finished cell is saved at once (`.local/bench/rows.json`); a rerun continues | The laptop sleeps and restarts |
+| Not a result | A cell is measured again if the laptop slept or was unplugged during it, or if it crashed (3 tries) | "Did not finish" must mean the engine hit a frozen limit, not that the laptop was busy |
+| Shown in the report | Fastest and slowest run, and other programs' CPU load just before and after each cell | The reader can judge how quiet it was |
+| DuckDB spill | At most 10 GB on disk | Only about 20 GB is free |
+| Docker VM | Now 8 GB (raised for another project on 2026-12-16). Spark's container is still capped at 3 GB | Same budget as before |

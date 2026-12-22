@@ -153,11 +153,11 @@ def killshot() -> None:  # run the Phase 0 VaR feasibility test
     print(ks.run())  # run it and show the summary
 
 
-@app.command()  # `canary bench --part spark`, then `--part host`, then `--part report`
-def bench(part: str = typer.Option(..., help="spark, host or report")) -> None:  # Q3 benchmark
+@app.command()  # `canary bench` (resumes), then `canary bench --report`
+def bench(report: bool = False, hours: float = 12.0) -> None:  # Q3 benchmark; waits for spare CPU, RAM and the charger
     from canary import bench as b  # imported here so other commands stay fast
 
-    print(b.report() if part == "report" else b.run_part(part))  # run one part or write the report
+    print(b.report() if report else b.run(hours))  # write the report, or measure what is left
 
 
 if __name__ == "__main__":  # allows `python -m canary.cli`

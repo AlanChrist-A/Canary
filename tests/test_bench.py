@@ -1,5 +1,7 @@
 """Q3 benchmark: the engines agree, and the frozen rules (skip, correctness, answer) work."""  # what is tested
 
+from types import SimpleNamespace  # stand-ins for psutil results
+
 import numpy as np  # arrays
 
 from canary import bench  # the module under test
@@ -20,13 +22,26 @@ def test_duckdb_matches_numpy():  # the pure-SQL engine simulates the same model
     assert abs(es_db / es_np - 1) < 0.05  # same ES within sampling noise
 
 
-def test_grid_skips_after_a_failure(monkeypatch):  # frozen rule: bigger cells skip once a smaller one fails
-    def fake(engine, k, n):  # fails from 100 scenarios up
-        return {"engine": engine, "k": k, "n": n, "status": "ok" if n < 100 else "did not finish (RAM)"}  # result
+def test_queue_resumes_and_skips_after_a_failure():  # measured cells are not repeated; bigger ones skip after a failure
+    done = [{"engine": "numpy", "k": 3, "n": 10, "status": "ok", "tuned": False},  # finished
+            {"engine": "numpy", "k": 3, "n": 100, "status": "did not finish (RAM)", "tuned": False}]  # failed
+    left = bench.queue(done, ("numpy", "duckdb"), (3,), (10, 100, 1000))  # tiny grid
+    assert left == [("duckdb", 3, n, False) for n in (10, 100, 1000)]  # nothing left for NumPy
+    assert {r["n"] for r in bench.skipped(done)} == {n for n in bench.SCENARIOS if n > 100}  # reported as skipped
 
-    monkeypatch.setattr(bench, "cell", fake)  # no real runs
-    rows = bench.grid(("numpy",), (3,), (10, 100, 1000), log=lambda r: None)  # tiny grid
-    assert [r["status"][:7] for r in rows] == ["ok", "did not", "skipped"]  # ran, failed, skipped
+
+def test_cells_wait_for_room(monkeypatch):  # battery, low RAM or a busy CPU all make a cell wait
+    mem, cpu, plug = [8 * 2**30], [10.0], [True]  # a quiet, plugged-in laptop
+    monkeypatch.setattr(bench.psutil, "sensors_battery", lambda: SimpleNamespace(power_plugged=plug[0]))  # charger
+    monkeypatch.setattr(bench.psutil, "virtual_memory", lambda: SimpleNamespace(available=mem[0]))  # free RAM
+    monkeypatch.setattr(bench.psutil, "cpu_percent", lambda interval: cpu[0])  # load
+    assert bench.room(2 * 2**30) is None  # room: go
+    cpu[0] = 90.0  # other projects are working
+    assert "busy" in bench.room(2 * 2**30)  # wait
+    mem[0] = 2 * 2**30  # RAM is short
+    assert "GB free" in bench.room(2 * 2**30)  # wait
+    plug[0] = False  # unplugged
+    assert bench.room(0) == "on battery"  # wait
 
 
 def test_answer_and_check():  # crossover and the 2% rule
@@ -38,3 +53,4 @@ def test_answer_and_check():  # crossover and the 2% rule
     assert rows[0]["correct"] is None  # below 1M: not checked
     assert rows[-1]["correct"] is False  # 3% off NumPy: fails the rule
     assert bench.answer([r for r in rows if r["n"] == 1], 3) is None  # Spark never wins
+    assert bench.answer(rows[:1] + rows[2:3], 3) is None  # DuckDB not measured yet: no claim
