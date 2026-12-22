@@ -38,6 +38,15 @@ def assert_outside_lock(day: dt.date) -> None:  # live run: refuses a forecast o
         raise ValueError(f"{day} is inside the locked window ({start} to {end}). Only `canary open-locked` may use it.")
 
 
+def mlflow_experiment(name: str):  # point MLflow at the local store and pick an experiment
+    import mlflow  # imported here so other commands stay fast
+
+    os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")  # quiet MLflow
+    mlflow.set_tracking_uri(f"sqlite:///{(LOCAL_DIR / 'mlflow.db').as_posix()}")  # local store (git-ignored)
+    mlflow.set_experiment(name)  # one experiment per job
+    return mlflow  # ready to log
+
+
 def load_env(path: Path = ROOT / ".env") -> None:  # copy KEY=value lines from .env into the environment
     if not path.exists():  # no .env yet: nothing to load
         return  # keep going without it

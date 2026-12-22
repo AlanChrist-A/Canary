@@ -1,7 +1,6 @@
 """Run all 7 method variants on one day from the gold tables, log to MLflow, write the table and the M6 chart."""
 
 import datetime as dt  # dates
-import os  # environment settings
 
 import matplotlib  # charts
 
@@ -11,7 +10,7 @@ import numpy as np  # arrays
 import pandas as pd  # tables
 
 from canary.catalog import get_catalog  # the Iceberg catalog
-from canary.config import LOCAL_DIR  # local tool state folder
+from canary.config import mlflow_experiment  # local MLflow store
 from canary.risk import methods as m  # M1-M6
 
 SIZES = [1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 100_000, 200_000, 500_000, 1_000_000]  # M6 scenario counts
@@ -37,14 +36,10 @@ def holdings(as_of: dt.date, positions: pd.DataFrame, catalog=None) -> pd.Series
 
 
 def run_day(as_of: dt.date, out_md, catalog=None) -> pd.DataFrame:  # all variants on one day
-    import mlflow  # imported here so other commands stay fast
-
     catalog = catalog or get_catalog()  # open once
     returns, positions = load(catalog)  # inputs
     pos = holdings(as_of, positions, catalog)  # what we hold tonight
-    os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")  # quiet MLflow
-    mlflow.set_tracking_uri(f"sqlite:///{(LOCAL_DIR / 'mlflow.db').as_posix()}")  # local store (git-ignored)
-    mlflow.set_experiment("phase5-risk")  # one experiment for these runs
+    mlflow = mlflow_experiment("phase5-risk")  # local MLflow store
     rows, comps = [], {}  # summary rows, component VaRs
     for name, fn in m.METHODS.items():  # every frozen variant
         f = fn(as_of, pos, returns)  # the forecast

@@ -18,8 +18,8 @@ jobs:  # one job
     runs-on: ubuntu-latest  # a fresh Linux machine each run
     timeout-minutes: 60  # stop a stuck run
     steps:  # in order
-      - uses: actions/checkout@v4  # the repo
-      - uses: astral-sh/setup-uv@v6  # uv (Python + packages)
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4, pinned by commit so a moved tag cannot change it
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6 (uv), pinned by commit
       - run: uv sync --frozen  # install exactly what uv.lock says
       - name: Daily run  # fetch, build, score, seal, alert (3 retries per download inside)
         id: run  # referenced below

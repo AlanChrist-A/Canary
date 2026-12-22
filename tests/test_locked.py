@@ -7,6 +7,7 @@ import pandas as pd  # tables
 import pytest  # test runner
 
 from canary import config, locked, portfolio  # unlock switch, the opening, the fund
+from canary.backtest import walk  # the shared gate tests
 from canary.config import assert_before_lock, assert_outside_lock  # the two guards
 
 
@@ -53,4 +54,4 @@ def test_portfolio_locked_tables_need_open():  # positions through the lock end 
 
 def test_failed_lists_gate_tests():  # names each failed gate test
     r = pd.Series({"holm_pof": 0.5, "holm_ind": 0.01, "holm_cc": 0.2, "z2": -0.9, "red_years": 0})  # two fails
-    assert locked.failed(r) == ["independence", "Z2"]  # in rule order
+    assert walk.failed(r) == ["independence", "Z2"]  # in rule order

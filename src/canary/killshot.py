@@ -13,9 +13,8 @@ import matplotlib  # charting library
 matplotlib.use("Agg")  # draw to files, not to a window
 import matplotlib.pyplot as plt  # charts (imported after choosing the Agg backend)
 import pandas as pd  # tables and time series
-from scipy.special import xlogy  # x*log(y) that treats 0*log(0) as 0
-from scipy.stats import chi2  # chi-squared distribution for the Kupiec p-value
 
+from canary.backtest.stats import kupiec, traffic_light  # the same tests the backtest uses
 from canary.config import RESULTS_DIR, assert_before_lock  # output folder + locked-window guard
 
 FUND_INR = 100 * 10**7  # INR 100 crore = 1,000,000,000 rupees
@@ -50,20 +49,6 @@ def portfolio_losses(nifty_inr: pd.Series, spy_usd: pd.Series, usdinr: pd.Series
 
 def hs_var(losses: pd.Series, window: int = WINDOW, alpha: float = ALPHA) -> pd.Series:  # historical-simulation VaR
     return losses.rolling(window).quantile(alpha).shift(1)  # 99th percentile of the PAST window; shift = no peeking
-
-
-def kupiec(breaches: int, days: int, p: float = 1 - ALPHA) -> tuple[float, float]:  # (test statistic, p-value)
-    rate = breaches / days  # breach rate we actually saw
-    ll_model = xlogy(days - breaches, 1 - p) + xlogy(breaches, p)  # log-likelihood if the true rate is p
-    ll_seen = xlogy(days - breaches, 1 - rate) + xlogy(breaches, rate)  # log-likelihood at the observed rate
-    lr = -2 * (ll_model - ll_seen)  # likelihood ratio: big means "the rate is not p"
-    return float(lr), float(chi2.sf(lr, df=1))  # p-value < 0.05 means reject the model
-
-
-def traffic_light(breaches_in_250: int) -> str:  # Basel zone for 250 days at 99%
-    if breaches_in_250 <= 4:  # 0-4 breaches
-        return "green"  # model accepted
-    return "yellow" if breaches_in_250 <= 9 else "red"  # 5-9 yellow (penalty), 10+ red (model rejected)
 
 
 def run() -> dict:  # download, test, chart, and write the results summary

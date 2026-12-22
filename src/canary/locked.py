@@ -42,25 +42,6 @@ def frozen_commit(root=ROOT) -> str:  # the commit that freezes the methods; ref
     return git("rev-parse", "HEAD")  # full hash of the current commit
 
 
-def failed(r: pd.Series) -> list[str]:  # which gate tests one method fails (questions.md §1.5)
-    tests = {"Kupiec": r["holm_pof"] >= walk.LEVEL, "independence": r["holm_ind"] >= walk.LEVEL,  # coverage tests
-             "conditional coverage": r["holm_cc"] >= walk.LEVEL, "Z2": r["z2"] >= bt.Z2_CRIT,  # ...
-             "no red year": r["red_years"] == 0}  # traffic light
-    return [k for k, ok in tests.items() if not ok]  # the ones that failed
-
-
-def _table(tab: pd.DataFrame) -> list[str]:  # one markdown row per method
-    yes = {True: "pass", False: "**fail**"}  # gate label
-    out = [("| Method | Days | Breaches (exp.) | Rate, exact 95% CI | Kupiec p (Holm) | Indep. p (Holm) "
-            "| Cond. cov. p (Holm) | Yellow / red years | Z2 | FZ0 | Gate |"), "|---|---|---|---|---|---|---|---|---|---|---|"]
-    for k, r in tab.iterrows():  # one row per method
-        out.append(f"| {k} | {r['days']} | {r['breaches']} ({r['expected']:.1f}) | {r['rate']:.2%} "
-                   f"[{r['rate_lo']:.2%}, {r['rate_hi']:.2%}] | {r['p_pof']:.3f} ({r['holm_pof']:.3f}) | "
-                   f"{r['p_ind']:.3f} ({r['holm_ind']:.3f}) | {r['p_cc']:.3f} ({r['holm_cc']:.3f}) | "
-                   f"{r['yellow_years']} / {r['red_years']} | {r['z2']:.2f} | {r['fz0']:.4f} | {yes[bool(r['gate'])]} |")
-    return out  # header + rows
-
-
 def _years(yearly: pd.DataFrame) -> list[str]:  # breaches per calendar year
     out = ["| Year | " + " | ".join(yearly.columns) + " |", "|---|" + "---|" * len(yearly.columns)]  # header
     return out + [f"| {y} | " + " | ".join(str(v) for v in r) + " |" for y, r in yearly.iterrows()]  # rows
@@ -69,7 +50,7 @@ def _years(yearly: pd.DataFrame) -> list[str]:  # breaches per calendar year
 def write_md(t1, y1, t2, y2, k, commit: str, start, end, path=REPORT) -> None:  # the final verdict report
     w = t1.loc[DEV_WINNER]  # the development winner's locked-window row
     holds = bool(w["gate"])  # does it still pass?
-    why = "" if holds else f" It fails: {', '.join(failed(w))}."  # which tests
+    why = "" if holds else f" It fails: {', '.join(walk.failed(w))}."  # which tests
     ml = "would keep" if k["keep"] else "would not keep"  # what the keep rule says on these days
     agree = "agrees" if not k["keep"] else "disagrees"  # compared with the development verdict
     lines = [f"# Phase 9: locked-window verdict ({start} to {end})", "",  # title
@@ -81,14 +62,14 @@ def write_md(t1, y1, t2, y2, k, commit: str, start, end, path=REPORT) -> None:  
               f"locked window.**{why} It had {w['breaches']} breaches in {w['days']} days ({w['expected']:.1f} expected; "
               f"rate {w['rate']:.2%}, exact 95% CI [{w['rate_lo']:.2%}, {w['rate_hi']:.2%}])."), "",  # headline
              (f"All 7 variants, run exactly as frozen. Holm over the {3 * len(t1)} coverage tests; Z2 fails below "
-             f"{bt.Z2_CRIT}. Shown for completeness, not re-ranked."), ""] + _table(t1)  # table
+             f"{bt.Z2_CRIT}. Shown for completeness, not re-ranked."), ""] + walk.table(t1)  # table
     lines += ["", "Breaches per calendar year (2026 runs to 30 November):", ""] + _years(y1)  # yearly
     lines += ["", "## Q2: final answer", "",  # section
               (f"**{DEV_Q2[0].upper() + DEV_Q2[1:]}** (the development verdict stands, ADR 0019). On the locked window the "
                f"keep-ML rule {ml} M5+LGBM, so it {agree} with the development verdict: lower FZ0 "
                f"{'yes' if k['lower'] else 'no'}, one-sided DM {k['dm']:.2f}, p {k['p']:.3f}; gate tests lost: "
                f"{', '.join(k['lost']) or 'none'}."), "", f"Holm over the {3 * len(t2)} coverage tests of these two.", ""]
-    lines += _table(t2) + ["", "Breaches per calendar year:", ""] + _years(y2)  # Q2 tables
+    lines += walk.table(t2) + ["", "Breaches per calendar year:", ""] + _years(y2)  # Q2 tables
     lines += ["", ("Honesty note (questions.md §1.6, §4): about 480 days at 99% gives only about 5 expected breaches, "
                    "so this is weak evidence either way. Results hold only for this fund and these dates.")]  # caveat
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")  # save

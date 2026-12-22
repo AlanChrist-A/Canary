@@ -7,20 +7,12 @@ import datetime as dt  # dates for the test rows
 
 import duckdb  # SQL engine with an Iceberg reader
 import pyarrow as pa  # in-memory tables that PyIceberg writes
-from pyiceberg.catalog.sql import SqlCatalog  # an Iceberg catalog stored in a SQLite file
 
-from canary.config import LOCAL_DIR  # .local/ folder (git-ignored)
+from canary.catalog import get_catalog  # the project's Iceberg catalog
 
 
 def run() -> dict:  # write, read back two ways, and report
-    warehouse = LOCAL_DIR / "warehouse"  # where Iceberg data and metadata files go
-    warehouse.mkdir(parents=True, exist_ok=True)  # create it if missing
-    catalog = SqlCatalog(  # the catalog keeps the pointer to each table's latest metadata file
-        "local",  # a name for this catalog
-        uri="sqlite:///" + (LOCAL_DIR / "catalog.db").as_posix(),  # SQLite file holding the pointers
-        warehouse=warehouse.as_uri(),  # file:///... location for table files
-        **{"py-io-impl": "pyiceberg.io.fsspec.FsspecFileIO"},  # PyIceberg's default reader mangles Windows paths
-    )
+    catalog = get_catalog()  # same local SQLite catalog the pipeline uses
     catalog.create_namespace_if_not_exists("probe")  # a namespace is like a database schema
     data = pa.table({  # three test rows
         "day": pa.array([dt.date(2024, 1, d) for d in (1, 2, 3)], pa.date32()),  # dates

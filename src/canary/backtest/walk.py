@@ -4,7 +4,6 @@ Then score each method with the frozen tests and the "gate then score" rule in q
 """  # what this file does
 
 import datetime as dt  # dates
-import os  # environment settings
 
 import matplotlib  # charts
 
@@ -15,7 +14,7 @@ from scipy import stats as sps  # exact binomial interval
 
 from canary.backtest import stats as bt  # the tests
 from canary.catalog import get_catalog  # the Iceberg catalog
-from canary.config import LOCAL_DIR, assert_before_lock  # tool folder, locked-window guard
+from canary.config import assert_before_lock, mlflow_experiment  # locked-window guard, local MLflow store
 from canary.risk.run import load  # gold returns + positions
 from canary.silver import _write  # replace an Iceberg table's contents (new snapshot)
 
@@ -84,6 +83,13 @@ def score(fc: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict]:  # (per-
     return tab, pd.DataFrame(yearly).fillna(0).astype(int), verdict  # results
 
 
+def failed(r: pd.Series) -> list[str]:  # which gate tests one method fails (questions.md §1.5)
+    tests = {"Kupiec": r["holm_pof"] >= LEVEL, "independence": r["holm_ind"] >= LEVEL,  # coverage tests
+             "conditional coverage": r["holm_cc"] >= LEVEL, "Z2": r["z2"] >= bt.Z2_CRIT,  # ...
+             "no red year": r["red_years"] == 0}  # traffic light
+    return [k for k, ok in tests.items() if not ok]  # the ones that failed
+
+
 def _verdict(fc: pd.DataFrame, tab: pd.DataFrame) -> dict:  # winner + Diebold-Mariano against other passers
     passers = tab[tab["gate"]].sort_values("fz0")  # methods that passed, best score first
     if passers.empty:  # rule 4: nobody passed
@@ -100,14 +106,10 @@ def _verdict(fc: pd.DataFrame, tab: pd.DataFrame) -> dict:  # winner + Diebold-M
 
 
 def save(fc: pd.DataFrame, tab: pd.DataFrame, catalog=None) -> None:  # Iceberg gold tables + MLflow
-    import mlflow  # imported here so other commands stay fast
-
     catalog = catalog or get_catalog()  # open the catalog
     _write(catalog, "gold.forecasts", fc.assign(kind="backtest"))  # every sealed forecast with its outcome
     _write(catalog, "gold.backtest_results", tab.reset_index().assign(start=START, end=END))  # per-method scores
-    os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")  # quiet MLflow
-    mlflow.set_tracking_uri(f"sqlite:///{(LOCAL_DIR / 'mlflow.db').as_posix()}")  # local store (git-ignored)
-    mlflow.set_experiment("phase6-backtest")  # one experiment for these runs
+    mlflow = mlflow_experiment("phase6-backtest")  # local MLflow store
     for name, r in tab.iterrows():  # one MLflow run per method
         with mlflow.start_run(run_name=f"{name} {START}..{END}"):  # settings + scores
             mlflow.log_params({"method": name, "start": str(START), "end": str(END), "gate": bool(r["gate"])})
@@ -142,20 +144,24 @@ def charts(fc: pd.DataFrame, yearly: pd.DataFrame, out_breach, out_year) -> None
     plt.close(fig)  # free memory
 
 
-def write_md(tab: pd.DataFrame, yearly: pd.DataFrame, verdict: dict, path) -> None:  # the Q1 development results
+def table(tab: pd.DataFrame) -> list[str]:  # one markdown row per method
     yes = {True: "pass", False: "**fail**"}  # gate label
+    out = [("| Method | Days | Breaches (exp.) | Rate, exact 95% CI | Kupiec p (Holm) | Indep. p (Holm) "
+            "| Cond. cov. p (Holm) | Yellow / red years | Z2 | FZ0 | Gate |"), "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for k, r in tab.iterrows():  # one row per method
+        out.append(f"| {k} | {r['days']} | {r['breaches']} ({r['expected']:.1f}) | {r['rate']:.2%} "
+                   f"[{r['rate_lo']:.2%}, {r['rate_hi']:.2%}] | {r['p_pof']:.3f} ({r['holm_pof']:.3f}) | "
+                   f"{r['p_ind']:.3f} ({r['holm_ind']:.3f}) | {r['p_cc']:.3f} ({r['holm_cc']:.3f}) | "
+                   f"{r['yellow_years']} / {r['red_years']} | {r['z2']:.2f} | {r['fz0']:.4f} | {yes[bool(r['gate'])]} |")
+    return out  # header + rows
+
+
+def write_md(tab: pd.DataFrame, yearly: pd.DataFrame, verdict: dict, path) -> None:  # the Q1 development results
     lines = [f"# Phase 6: Q1 development backtest ({START} to {END})", "",  # title
              "Each day's forecast uses only data up to the close of the day before. Breach = loss > VaR 99%.",
              f"Tests at 5%, Holm-adjusted over all {3 * len(tab)} coverage tests; Z2 fails below {bt.Z2_CRIT}.",
              ("Rules: [questions.md](questions.md) §1.5. Charts: [backtest_breaches.png](backtest_breaches.png), "
-              "[backtest_yearly.png](backtest_yearly.png)."), "",  # links
-             ("| Method | Days | Breaches (exp.) | Rate, 95% CI | Kupiec p (Holm) | Indep. p (Holm) | Cond. cov. p (Holm) "
-              "| Yellow / red years | Z2 | FZ0 | Gate |"), "|---|---|---|---|---|---|---|---|---|---|---|"]  # header
-    for k, r in tab.iterrows():  # one row per method
-        lines.append(f"| {k} | {r['days']} | {r['breaches']} ({r['expected']:.1f}) | {r['rate']:.2%} "
-                     f"[{r['rate_lo']:.2%}, {r['rate_hi']:.2%}] | {r['p_pof']:.3f} ({r['holm_pof']:.3f}) | "
-                     f"{r['p_ind']:.3f} ({r['holm_ind']:.3f}) | {r['p_cc']:.3f} ({r['holm_cc']:.3f}) | "
-                     f"{r['yellow_years']} / {r['red_years']} | {r['z2']:.2f} | {r['fz0']:.4f} | {yes[bool(r['gate'])]} |")
+              "[backtest_yearly.png](backtest_yearly.png)."), ""] + table(tab)  # links + the per-method table
     lines += ["", "## Verdict", ""]  # section
     if verdict["winner"] is None:  # rule 4
         lines.append(f"No method passed the gate. Best of a failing set by FZ0: **{verdict['best_failing']}**.")

@@ -8,7 +8,6 @@ and no locked-day P&L is stored or published. A sealed forecast file is never re
 import datetime as dt  # dates
 import functools  # cache
 import json  # forecast files
-import os  # environment settings
 import time  # waits between retries
 
 import exchange_calendars as xc  # official NSE/BSE and NYSE holiday calendars
@@ -19,10 +18,10 @@ from canary.backtest import stats as bt  # Kupiec and the traffic light
 from canary.backtest.walk import inputs, values_at  # live tables -> returns, units, prices, loss
 from canary.catalog import get_catalog  # the Iceberg catalog
 from canary.config import (  # project settings
-    LOCAL_DIR,  # local tool folder
     RESULTS_DIR,  # public results folder
     assert_outside_lock,  # refuses locked days
     locked_window,  # lock dates
+    mlflow_experiment,  # local MLflow store
     universe,  # what to download
 )
 from canary.risk import methods as m  # M1-M6
@@ -191,8 +190,6 @@ def run(run_date: dt.date | None = None, catalog=None) -> dict:  # the whole dai
 
 
 def t_refit(catalog=None) -> dict:  # retrain job: record this month's M4/M6 t refit (monitoring only)
-    import mlflow  # imported here so the daily run stays fast
-
     catalog = catalog or get_catalog()  # open the catalog
     returns, units, prices, _ = inputs(catalog, ns="live")  # live tables
     day = prices.index.max()  # newest close
@@ -200,9 +197,7 @@ def t_refit(catalog=None) -> dict:  # retrain job: record this month's M4/M6 t r
     log = json.loads(T_DF.read_text(encoding="utf-8")) if T_DF.exists() else {}  # earlier months
     log[f"{day:%Y-%m}"] = {"refit_day": str(refit), "df": round(nu, 3), "holdings_as_of": str(day)}  # this month
     T_DF.write_text(json.dumps(log, indent=2) + "\n", encoding="utf-8")  # save
-    os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")  # quiet MLflow
-    mlflow.set_tracking_uri(f"sqlite:///{(LOCAL_DIR / 'mlflow.db').as_posix()}")  # local store (git-ignored)
-    mlflow.set_experiment("phase7-retrain")  # one experiment for these runs
+    mlflow = mlflow_experiment("phase7-retrain")  # local MLflow store
     with mlflow.start_run(run_name=f"t refit {day:%Y-%m}"):  # one run per month
         mlflow.log_params({"refit_day": str(refit), "holdings_as_of": str(day)})  # inputs
         mlflow.log_metric("df", nu)  # the fitted degrees of freedom

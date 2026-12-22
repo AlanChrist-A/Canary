@@ -93,10 +93,7 @@ def keep_rule(fc: pd.DataFrame, tab: pd.DataFrame) -> dict:  # questions.md §2.
     w = s.pivot(index="date", columns="method", values="fz")  # one column per variant
     dm, _ = bt.diebold_mariano((w[ML] - w[BASE]).to_numpy())  # negative = ML scores lower (better)
     p = float(stats.norm.cdf(dm))  # one-sided p-value: is ML's average score lower?
-    gate = {"Kupiec": tab["holm_pof"] >= walk.LEVEL, "independence": tab["holm_ind"] >= walk.LEVEL,  # gate tests
-            "conditional coverage": tab["holm_cc"] >= walk.LEVEL, "Z2": tab["z2"] >= bt.Z2_CRIT,  # ...
-            "no red year": tab["red_years"] == 0}  # §1.5 step 1, test by test
-    lost = [k for k, ok in gate.items() if ok[BASE] and not ok[ML]]  # tests GARCH passes but ML fails
+    lost = [k for k in walk.failed(tab.loc[ML]) if k not in walk.failed(tab.loc[BASE])]  # GARCH passes, ML fails
     lower = bool(tab.loc[ML, "fz0"] < tab.loc[BASE, "fz0"])  # rule 1, first half
     return {"keep": lower and p < walk.LEVEL and not lost, "lower": lower, "dm": dm, "p": p, "lost": lost}  # verdict
 

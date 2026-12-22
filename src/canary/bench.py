@@ -127,7 +127,7 @@ def child(engine: str, path: str, n: int, runs: int) -> None:  # runs inside the
 def spark_cmd(path: Path, n: int, runs: int, tuned: bool = False, hold: int = 0, ui: bool = False) -> list[str]:  # docker run
     cmd = ["docker", "run", "--rm", "--name", "canary-bench", "--memory", "3g",  # capped container
            "-v", f"{(ROOT / 'bench').as_posix()}:/bench:ro", "-v", f"{WORK.as_posix()}:/work:ro"]  # code + inputs
-    cmd += ["-p", "4040:4040"] if ui else []  # expose the Spark UI
+    cmd += ["-p", "127.0.0.1:4040:4040"] if ui else []  # Spark UI on this laptop only, not the network
     cmd += [IMAGE, "/opt/spark/bin/spark-submit", "/bench/spark_mc.py", f"/work/{path.name}", str(n), str(runs)]  # job
     return cmd + (["--tuned"] if tuned else []) + (["--hold", str(hold)] if hold else [])  # options
 
