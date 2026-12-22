@@ -8,7 +8,7 @@
 |---|---|---|
 | Engine style | Each engine runs the whole workload its own way. NumPy uses `risk.methods.simulate`, the M6 code itself. DuckDB runs one pure SQL query: Box-Muller normals from `random()`, the Cholesky matrix as a joined table, then `quantile_cont`. Spark uses `spark.range` + `mapInArrow`, with NumPy drawing each batch inside the workers | Measures the engines, not one shared kernel |
 | Same algorithm | Every engine builds every asset's return (n x k), then revalues and adds up. Nobody uses the shortcut `(L'v) . z`, which would make asset count almost free | The risk engine needs per-asset losses for component VaR |
-| DuckDB chi-square | Wilson-Hilferty: chi2(nu) ~ nu(1 - 2/9nu + g sqrt(2/9nu))^3 from one normal g, clamped above 0 | SQL has no gamma sampler. The frozen 2% VaR rule decides if it is good enough |
+| DuckDB chi-square | One normal g per scenario, turned into chi-square through a joined table of 1,200 exact quantiles, straight line between them (amended 2026-12-22, see below) | SQL has no gamma sampler |
 | RAM | Same 3 GB cap for every engine. NumPy and DuckDB run in a child process that is killed above 3 GB of process-tree RSS (polled 20 times a second). DuckDB also gets `memory_limit=2500MB` so it spills before that. Spark runs in a `--memory 3g` container inside the 3 GB Docker VM; its peak is the container's cgroup `memory.peak` | Fair budget, and the laptop cannot freeze |
 | Cut-off | One child process per cell: warm-up, then 5 timed runs. If the warm-up passes 30 minutes or the RAM cap, the cell is "did not finish" and larger scenario counts at that engine and size are marked "skipped" without running | The frozen 30-minute rule, kept to a few hours in total |
 | Timing | Wall time of the workload only, measured inside the engine's process. Python, JVM and Spark-session start-up are not counted (the warm-up absorbs them) | Same rule for every engine |
@@ -31,3 +31,5 @@ Seen before this change: a few smoke-test cells and one before/after pair for th
 | Shown in the report | Fastest and slowest run, and other programs' CPU load just before and after each cell | The reader can judge how quiet it was |
 | DuckDB spill | At most 10 GB on disk | Only about 20 GB is free |
 | Docker VM | Now 8 GB (raised for another project on 2026-12-16). Spark's container is still capped at 3 GB | Same budget as before |
+
+**Amendment 2026-12-22, DuckDB chi-square.** The first version used the Wilson-Hilferty formula. For a rare very negative g it gives a chi-square near 0, and that one scenario becomes a huge loss: in 40 runs of 200,000 scenarios (df 6) the ES was up to 56 times NumPy's, and VaR was 1.6% high on average. A failing CI run led to the check. The quantile table replaced it before any DuckDB cell of the kept grid was measured, so no result changed.

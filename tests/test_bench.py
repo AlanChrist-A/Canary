@@ -3,6 +3,7 @@
 from types import SimpleNamespace  # stand-ins for psutil results
 
 import numpy as np  # arrays
+from scipy import stats  # exact chi-square
 
 from canary import bench  # the module under test
 
@@ -17,9 +18,19 @@ def test_duckdb_matches_numpy():  # the pure-SQL engine simulates the same model
     cov, v = bench.synthetic(5, 6.0)  # small fund
     chol = np.linalg.cholesky(cov)  # L
     var_np, es_np = bench.numpy_once(chol, v, 6.0, 200_000)  # NumPy reference
-    var_db, es_db = bench.duckdb_con(chol, v).execute(bench.duckdb_sql(5, 200_000, 6.0)).fetchone()  # SQL engine
+    con = bench.duckdb_con(chol, v, 6.0)  # SQL engine
+    con.execute("SET threads=1; SELECT setseed(0.42)")  # one thread + a seed, so the test never flips
+    var_db, es_db = con.execute(bench.duckdb_sql(5, 200_000, 6.0)).fetchone()  # one run
     assert abs(var_db / var_np - 1) < 0.05  # same VaR within sampling noise
     assert abs(es_db / es_np - 1) < 0.05  # same ES within sampling noise
+
+
+def test_duckdb_chi_square_is_exact():  # also in the far tail, where a shortcut formula once blew up ES
+    cov, v = bench.synthetic(2, 6.0)  # any fund
+    con = bench.duckdb_con(np.linalg.cholesky(cov), v, 6.0)  # builds the table
+    for g in (-5.005, -2.345, 0.005, 3.335):  # normals between grid points
+        got = con.execute(f"SELECT exp(lo + ({g * 100 + 600} - b) * step) FROM chi WHERE b = floor({g * 100 + 600})").fetchone()[0]
+        assert np.isclose(got, stats.chi2.ppf(stats.norm.cdf(g), 6.0) / 6.0, rtol=1e-4)  # matches SciPy
 
 
 def test_queue_resumes_and_skips_after_a_failure():  # measured cells are not repeated; bigger ones skip after a failure

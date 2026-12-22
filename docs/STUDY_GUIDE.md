@@ -65,7 +65,7 @@
 | Broadcast | Sending a small object (here the Cholesky matrix) to every worker once. |
 | Lazy evaluation | A Spark DataFrame is a recipe; each action (count, quantile, avg) cooks it again unless you `cache()` it. |
 | Crossover | The smallest problem size where the heavier tool (Spark) starts beating the lighter ones. |
-| Wilson-Hilferty | A closed-form way to turn one normal draw into an approximate chi-square draw. |
+| Wilson-Hilferty | A formula that turns a normal draw into an approximate chi-square draw. It fails in the far tail, so the DuckDB benchmark uses a table of exact quantiles instead. |
 
 ## 3. Files and how they connect
 
@@ -271,6 +271,7 @@
 
 **Lessons from Phase 10 (so far; the measurements are not finished):**
 - **A busy machine gives wrong timings.** The first try ran beside other containers, so it was thrown away. Now a cell starts only when CPU, RAM and power allow it.
+- **A flaky test can be a real bug.** The DuckDB engine used a chi-square shortcut that rarely gave a value near 0, which blew up ES. CI failed once, and repeating the run 40 times showed why.
 - **Save after every cell.** A long benchmark on a laptop will be interrupted, so each finished cell is kept.
 
 ### Phase 11 (Crisis Replay + stress)

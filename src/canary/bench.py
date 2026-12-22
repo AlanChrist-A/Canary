@@ -81,16 +81,17 @@ def numpy_once(chol: np.ndarray, v: np.ndarray, nu: float, n: int) -> tuple[floa
 
 
 def duckdb_sql(k: int, n: int, nu: float) -> str:  # the whole workload as one SQL query
-    a = 2 / (9 * nu)  # Wilson-Hilferty constant
     return f"""
     WITH z AS (  -- one standard normal per scenario and asset (Box-Muller)
         SELECT s, j, sqrt(-2 * ln(1 - random())) * cos(2 * pi() * random()) AS z
         FROM range({n}) t(s), range({k}) a(j)),
     x AS (  -- correlate: x_i = sum_j L_ij z_j
         SELECT z.s, c.i, sum(c.l * z.z) AS x FROM z JOIN chol c ON z.j = c.j GROUP BY z.s, c.i),
-    w AS (  -- chi-square(nu)/nu per scenario, Wilson-Hilferty from one normal g
-        SELECT s, greatest(power(1 - {a} + g * sqrt({a}), 3), 1e-12) AS w
-        FROM (SELECT s, sqrt(-2 * ln(1 - random())) * cos(2 * pi() * random()) AS g FROM range({n}) t(s))),
+    g AS MATERIALIZED (  -- one more normal per scenario, as a position on the chi-square grid (step 0.01 from -6)
+        SELECT s, least(greatest(sqrt(-2 * ln(1 - random())) * cos(2 * pi() * random()), -6), 5.99) * 100 + 600 AS g
+        FROM range({n}) t(s)),
+    w AS (  -- chi-square(nu)/nu: read the exact quantile table, straight line between grid points
+        SELECT g.s, exp(q.lo + (g.g - q.b) * q.step) AS w FROM g JOIN chi q ON q.b = CAST(floor(g.g) AS INT)),
     loss AS MATERIALIZED (  -- revalue every holding, add up, scale to t shocks
         SELECT x.s, -sum(val.v * x.x) / sqrt(any_value(w.w)) * sqrt({(nu - 2) / nu}) AS loss
         FROM x JOIN val ON x.i = val.i JOIN w ON x.s = w.s GROUP BY x.s)
@@ -99,8 +100,9 @@ def duckdb_sql(k: int, n: int, nu: float) -> str:  # the whole workload as one S
     FROM loss"""  # one statement
 
 
-def duckdb_con(chol: np.ndarray, v: np.ndarray):  # a DuckDB connection holding the Cholesky and value tables
+def duckdb_con(chol: np.ndarray, v: np.ndarray, nu: float):  # a DuckDB connection holding the input tables
     import duckdb  # imported here so the parent process stays light
+    from scipy import stats  # exact chi-square quantiles
 
     con = duckdb.connect()  # in-memory database
     con.execute(f"SET memory_limit='2500MB'; SET temp_directory='{(WORK / 'duck_tmp').as_posix()}'; "
@@ -110,6 +112,9 @@ def duckdb_con(chol: np.ndarray, v: np.ndarray):  # a DuckDB connection holding 
     con.executemany("INSERT INTO chol VALUES (?, ?, ?)", list(zip(i.tolist(), j.tolist(), chol[i, j].tolist())))  # fill
     con.execute("CREATE TABLE val(i INT, v DOUBLE)")  # holding values
     con.executemany("INSERT INTO val VALUES (?, ?)", list(enumerate(v.tolist())))  # fill
+    lw = np.log(stats.chi2.ppf(stats.norm.cdf(np.arange(-600, 601) / 100), nu) / nu)  # ln(chi2/nu) at each normal g
+    con.execute("CREATE TABLE chi(b INT, lo DOUBLE, step DOUBLE)")  # SQL has no chi-square sampler (ADR 0020)
+    con.executemany("INSERT INTO chi VALUES (?, ?, ?)", list(zip(range(1200), lw[:-1].tolist(), np.diff(lw).tolist())))
     return con  # ready
 
 
@@ -119,7 +124,7 @@ def child(engine: str, path: str, n: int, runs: int) -> None:  # runs inside the
     if engine == "numpy":  # vectorised arrays
         once = lambda: numpy_once(chol, v, nu, n)  # one run
     else:  # pure SQL
-        con, sql = duckdb_con(chol, v), duckdb_sql(len(v), n, nu)  # tables + query
+        con, sql = duckdb_con(chol, v, nu), duckdb_sql(len(v), n, nu)  # tables + query
         once = lambda: con.execute(sql).fetchone()  # one run
     for label in ["WARM"] + ["RUN"] * runs:  # warm-up, then the timed runs
         t0 = time.perf_counter()  # start the clock
