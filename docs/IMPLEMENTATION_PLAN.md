@@ -21,7 +21,7 @@
 | 9 | Open the locked window once: final verdict | Honest evaluation |
 | 10 | Q3: Spark benchmark | Spark tuning |
 | 11 | Crisis Replay + stress scenarios | Stress testing |
-| 12 | Streamlit dashboard + shock sliders | Data apps |
+| 12 | Public dashboard + shock sliders | Data on the web |
 | 13 | Hardening + first public release | Packaging, CI |
 | 14 | Demo video + interview pack | Explaining it |
 | 15+ | Extras, one per phase (chosen later) | — |
@@ -115,8 +115,8 @@
 
 **✅ Done when:** the Crisis Replay table and charts are in `results/`.
 
-## Phase 12: Streamlit dashboard
-**Tasks:** build the pages in ARCHITECTURE §8, including the shock sliders. The app reads only `results/`. Deploy to Streamlit Community Cloud.
+## Phase 12: Public dashboard
+**Tasks:** build the pages in ARCHITECTURE §8, including the shock sliders. The page reads only computed results. Deploy to Cloudflare ([ADR 0022](adr/0022-dashboard-on-cloudflare.md)).
 
 **✅ Done when:** a public link works on a phone, and no raw price appears anywhere in the app or the repo (checked by a test).
 

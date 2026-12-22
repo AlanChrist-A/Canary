@@ -4,7 +4,7 @@
 
 Canary forecasts how much the fund could lose on its next trading day (99% VaR and 97.5% Expected Shortfall). It commits each forecast publicly before the result is known, and it tests which risk method works on years the methods never saw.
 
-**[Open the live dashboard](https://canary.alanchrist.workers.dev)** (the first visit takes up to a minute, because it loads Python into your browser)
+**[Open the live dashboard](https://canary.alanchrist.workers.dev)**
 
 ## Results
 
@@ -30,7 +30,7 @@ flowchart LR
   R --> T["Backtests<br>+ locked window"]
   R --> F["Sealed daily forecast"]
   G --> C["Crisis Replay<br>+ shocks"]
-  T --> D["Streamlit dashboard"]
+  T --> D["Public web page"]
   F --> D
   C --> D
 ```
@@ -44,12 +44,12 @@ You need [uv](https://docs.astral.sh/uv/). It installs Python 3.12 and every pac
 ```
 git clone https://github.com/AlanChrist-A/Canary
 cd Canary
-uv sync --group app
+uv sync
 uv run pytest
-uv run streamlit run app/streamlit_app.py
+uv run python -m http.server 8000 --directory site
 ```
 
-The dashboard works straight away, because the computed results are in the repo. Raw prices are not, for licence reasons. To build your own tables from the free sources (no keys needed):
+The last line serves the dashboard at http://localhost:8000. It works straight away, because the computed results are in the repo. Raw prices are not, for licence reasons. To build your own tables from the free sources (no keys needed):
 
 ```
 uv run canary ingest all

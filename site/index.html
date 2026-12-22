@@ -1,0 +1,151 @@
+<!doctype html>
+<!-- Canary's public page. Text lives here, looks in style.css, behaviour in app.js, shock maths in shock.js. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Canary: tomorrow's loss limit, written down first</title>
+  <meta name="description" content="A paper fund's daily loss forecast, saved publicly before the outcome is known and marked against 3,607 real trading days.">
+  <meta name="theme-color" content="#0f4a35">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/libre-franklin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="results/days.json" as="fetch" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#book">Skip to the record</a>
+
+<header class="cover">
+  <div class="wrap">
+    <div class="topline">
+      <a class="name" href="#top" id="top">Canary</a>
+      <nav aria-label="On this page">
+        <a href="#book">Record</a><a href="#methods">Methods</a><a href="#crises">Crises</a><a href="#shocks">Shocks</a><a href="#failed">What failed</a><a href="#check">Limits</a>
+      </nav>
+    </div>
+    <div class="opening">
+      <div>
+        <h1>How much could this fund lose tomorrow? Canary commits to a number first.</h1>
+        <p>It watches a paper fund of Indian and US assets that began in 2011 with ₹100 crore. Each forecast is saved on GitHub before the result is known, then marked against what happened.</p>
+      </div>
+      <div class="entry" id="entry" aria-live="polite">
+        <p class="entry-line">Loading the latest forecast…</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="book" class="wrap book-section">
+    <div class="book-intro">
+      <h2>The record, one line per trading day</h2>
+      <p>Each line hangs down by that day's loss. The dashed rule is the limit forecast from the day before. A red line broke through it, and we call that a break. If the 99% limit is right, a break comes on about 1 day in 100.</p>
+    </div>
+    <div class="book">
+      <div class="book-head">
+        <fieldset class="switch" id="switch"><legend>Limit set by</legend></fieldset>
+        <div class="reader">
+          <p id="readout" aria-live="polite">Point at any day to read it.</p>
+          <div class="steps">
+            <button type="button" id="prev">Previous break</button>
+            <button type="button" id="next">Next break</button>
+          </div>
+        </div>
+      </div>
+      <table class="years">
+        <thead><tr><th scope="col">Year</th><th scope="col" class="strip-h">January to December</th><th scope="col" class="n">Days</th><th scope="col" class="n">Breaks</th><th scope="col" class="n">Expected</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p class="book-foot" id="live">Checking the live record…</p>
+    </div>
+  </section>
+
+  <section id="methods" class="wrap split">
+    <div>
+      <h2>Seven ways to set the limit, two that held up</h2>
+      <p>The tests and pass rules were written before any result existed. They check three things: how often the limit broke, whether the breaks came in clusters, and how bad they were.</p>
+      <p>The last two years were locked away while the methods were built, then opened once. EWMA with fat tails was the pick from the first period, and it passed again. Monte Carlo with fat tails passed both too, and the difference between them is too small to call.</p>
+    </div>
+    <table class="results" id="results">
+      <thead>
+        <tr><th scope="col" rowspan="2">Method</th><th scope="colgroup" colspan="2">2013 to 2024</th><th scope="colgroup" colspan="2">2025 to Nov 2026, locked</th></tr>
+        <tr><th scope="col" class="n">Breaks, 31 expected</th><th scope="col">Tests</th><th scope="col" class="n">Breaks, 5 expected</th><th scope="col">Tests</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section id="crises" class="crises">
+    <div class="wrap">
+      <h2>Five past crises, replayed on today's holdings</h2>
+      <p class="lead">The limit covers one day. A crisis runs for weeks. Pick one to see how far today's fund would have fallen.</p>
+      <div class="crisis-grid">
+        <fieldset class="crisis-list" id="crisis-list"><legend class="vh">Crisis</legend></fieldset>
+        <figure>
+          <svg id="crisis-chart" role="img" aria-labelledby="crisis-text"></svg>
+          <figcaption id="crisis-text"></figcaption>
+        </figure>
+      </div>
+      <p class="note">The Indian bond has no price before 2018, so in 2008, 2013 and 2016 it is assumed not to move. 2008 uses the Nifty 50 index in place of the ETF.</p>
+    </div>
+  </section>
+
+  <section id="shocks" class="shocks">
+    <div class="wrap">
+      <h2>Move the markets yourself</h2>
+      <p class="lead">Drag a slider to see what the move would do to the fund at once. This is an estimate from the size of each holding and how sensitive it is.</p>
+      <div class="presets" id="presets" aria-label="Ready-made shocks" role="group"></div>
+      <div class="shock-grid">
+        <div class="sliders" id="sliders"></div>
+        <div class="result" aria-live="polite">
+          <p class="total"><output id="total">₹0 crore</output></p>
+          <p id="times"></p>
+          <table class="blocks"><caption class="vh">Gain or loss by type of holding, in crore rupees</caption><tbody id="blocks"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="failed" class="wrap failed">
+    <h2>What did not work</h2>
+    <div class="ml">
+      <div>
+        <h3>Machine learning made the forecast worse</h3>
+        <p>LightGBM forecast how wild the next day would be, and its limit broke 156 times. GARCH, a standard formula, broke 32 times. The target was 31. Its limits were too low because it was scaled on the same days it had learned from.</p>
+      </div>
+      <div class="ticks" id="ticks"></div>
+    </div>
+    <h3>The Spark question has no answer yet</h3>
+    <p>The third question asks how large the simulation must be before Spark beats NumPy and DuckDB on one laptop. The rules are fixed and the timing runs are still going, so there is nothing to report.</p>
+  </section>
+
+  <section id="check" class="wrap split check">
+    <div>
+      <h2>Known limits</h2>
+      <ul>
+        <li>The live record is short. It runs on a laptop, and a day the laptop misses stays blank.</li>
+        <li>The locked window had 497 days, enough for about 5 breaks. That can catch a bad method but cannot prove a good one.</li>
+        <li>Prices come from Yahoo, because NSE blocks scripts.</li>
+        <li>The fund held cash in place of the Indian bond until May 2020.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Check the work</h2>
+      <ul class="links">
+        <li><a href="https://github.com/AlanChrist-A/Canary/commits/main/docs/results/live/forecasts">When each forecast was saved</a></li>
+        <li><a href="https://github.com/AlanChrist-A/Canary/blob/main/docs/results/questions.md">The questions and pass rules</a></li>
+        <li><a href="https://github.com/AlanChrist-A/Canary/blob/main/docs/results/locked_verdict.md">The locked-window verdict</a></li>
+        <li><a href="https://github.com/AlanChrist-A/Canary/blob/main/docs/results/crisis_replay.md">The crisis tables</a></li>
+        <li><a href="https://github.com/AlanChrist-A/Canary">All the code</a></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="cover foot">
+  <div class="wrap"><p>Canary is an educational project with a paper fund. It is not investment advice. Built by AlanChrist-A.</p></div>
+</footer>
+<noscript><p class="wrap">The charts need JavaScript. The same results are on <a href="https://github.com/AlanChrist-A/Canary/tree/main/docs/results">GitHub</a>.</p></noscript>
+</body>
+</html>

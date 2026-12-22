@@ -4,7 +4,7 @@
   "name": "canary", // the project name on Cloudflare, part of the web address
   "compatibility_date": "2026-12-07", // Cloudflare behaves as it did on this date
   "assets": {
-    "directory": "./public", // only this folder is uploaded
-    "not_found_handling": "single-page-application" // reloading on /crisis opens the app (on its first page) instead of an error
+    "directory": "../site", // only this folder is uploaded
+    "not_found_handling": "single-page-application" // reloading on /crisis shows the page instead of an error
   }
 }

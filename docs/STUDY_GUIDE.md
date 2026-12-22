@@ -294,15 +294,21 @@
 ### Phase 12 (dashboard)
 | File | What it does | Read it for |
 |---|---|---|
-| `app/streamlit_app.py` | Eight pages that read only `docs/results/` | How little code a data app needs |
-| `cloudflare/public/index.html` | Runs the same app inside the visitor's browser with stlite, using files from GitHub | How a Python app can live on a static host |
-| `docs/adr/0022-dashboard-on-cloudflare.md` | Why Cloudflare and not Streamlit Cloud | The trade-offs |
-| `tests/test_app.py` | Every page renders; no price-like field is in any committed data file | Testing a web app without a browser |
+| `src/canary/site.py` | `canary site` writes the page's data from stored results | How 4 tables become one small file |
+| `site/index.html`, `site/style.css` | The text and the look of the page | A page with no framework |
+| `site/app.js` | Draws the record, the crisis chart and the sliders | SVG charts by hand |
+| `site/shock.js` | The slider formula, a copy of `shock.py` | How little maths runs live |
+| `tests/test_site.py` | Page numbers equal the reports; both shock formulas agree; no price is published | Testing a page without a browser |
+| `docs/adr/0022-dashboard-on-cloudflare.md` | Why a static page replaced Streamlit | The trade-offs |
+
+**Flow:** Iceberg forecasts + reports → `canary site` → `site/results/*.json` → the page. The newest forecast and live scores come straight from GitHub.
 
 **Lessons from Phase 12:**
-- **A Python app does not always need a server.** Pyodide is Python compiled for browsers, so the visitor's own machine runs the dashboard.
+- **Ask what must run live.** Only one formula did, so shipping Python to every visitor was a waste.
+- **Two copies of a formula need a test.** The test runs the browser file in Node and compares it with Python.
+- **Draw the data, not a summary of it.** 3,607 lines show the clusters in 2015, 2018 and 2020 that a single "35 breaks" hides.
 - **Publish sensitivities, not prices.** The sliders need only position values, betas and duration, so no licensed data leaves the laptop.
-- **Show stale data as stale.** The first page warns when the newest forecast is more than 5 days old.
+- **Show stale data as stale.** The page gives the forecast's date, and says so when runs were missed.
 
 ### Phase 13 (release)
 | File | What it does | Read it for |

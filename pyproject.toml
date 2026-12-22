@@ -30,9 +30,6 @@ dependencies = [
 canary = "canary.cli:app"            # typing `canary` runs the Typer app in cli.py
 
 [dependency-groups]
-app = [
-    "streamlit>=1.40",               # the public dashboard (Phase 12)
-]
 dev = [
     "pytest>=8.3",                   # runs the tests
     "ruff>=0.8",                     # checks code style

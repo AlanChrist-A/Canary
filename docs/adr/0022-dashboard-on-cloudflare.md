@@ -1,18 +1,17 @@
-# ADR 0022: The dashboard runs in the browser, hosted on Cloudflare
+# ADR 0022: The dashboard is a static page on Cloudflare
 
-**Date:** 2026-12-22 · **Status:** Accepted (replaces the Streamlit Community Cloud part of ADR 0008)
+**Date:** 2026-12-22 · **Status:** Accepted (replaces the Streamlit part of ADR 0008; the rules there about sliders and prices still hold)
 
-**Context:** The user already has a Cloudflare account from Hammer Time. Streamlit needs a Python server, and Cloudflare's free plan serves static files.
+**Context:** The first version was a Streamlit app that ran Python inside the visitor's browser. The first visit took up to a minute, and it looked like every other Streamlit app. Streamlit's own hosting puts an app to sleep after 12 hours without visitors.
 
-**Decision:** `cloudflare/public/index.html` runs the unchanged `app/streamlit_app.py` in the visitor's browser with stlite (Streamlit on Pyodide, which is Python compiled for browsers). Cloudflare serves that one page. The app and the results come from the public GitHub repo at each visit.
+**Decision:** One hand-written page in `site/` (HTML, CSS and JavaScript, no framework, no build step), served by Cloudflare. `canary site` writes its data files from the stored results.
 
-**Why:** No server to pay for or wake up, no second version of the app, and a new daily forecast appears without a deploy.
+**Why:** Every number is already computed. Only the shock sliders calculate anything live, and that is one short formula. So Python in the browser bought nothing and cost a minute.
 
 **Trade-offs:**
-- The first visit downloads Python, which can take up to a minute on a slow machine or connection.
-- The page needs GitHub and the jsDelivr CDN to be up. If GitHub fails, it says so.
-- A push to `main` changes the live app at once, so CI must stay green. A new report or chart must be added to `FILES` in the page.
-- A link to one page, such as `/crisis`, opens the first page: stlite does not read the address.
-- stlite is pinned to 1.14.0, whose Streamlit (1.65) is a little older than the local one (1.69).
+- The shock formula now exists twice, in `src/canary/shock.py` and `site/shock.js`. A test runs both and compares the results.
+- History is a snapshot. After new results, run `canary site` and deploy again.
+- The latest forecast and the live scores are read from GitHub at each visit, so they need no deploy. If GitHub cannot be reached, the page shows the forecast it was shipped with, and its date.
+- `days.json` publishes the fund's daily loss and each method's limit. Both are computed for the whole fund, so no market price can be read from them.
 
-**Deploy:** `npx wrangler deploy -c cloudflare/wrangler.jsonc`, only needed when a file in `cloudflare/` changes.
+**Deploy:** `npx wrangler deploy -c cloudflare/wrangler.jsonc`

@@ -13,6 +13,6 @@ jobs:  # one job
     steps:  # in order
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4, pinned by commit
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6 (uv), pinned by commit
-      - run: uv sync --frozen --group app  # exactly what uv.lock says, plus Streamlit for the dashboard tests
-      - run: uv run --no-sync ruff check src tests app bench airflow scripts  # style and common bugs
+      - run: uv sync --frozen  # exactly what uv.lock says
+      - run: uv run --no-sync ruff check src tests bench airflow scripts  # style and common bugs
       - run: uv run --no-sync pytest -q  # every test

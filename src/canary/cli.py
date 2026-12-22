@@ -170,6 +170,13 @@ def stress() -> None:  # Phase 11: past crises and what-if shocks on tonight's p
     print({n: round(p["Total"] / 1e7, 2) for n, p in o["shocks"].items()})  # shocks in crore
 
 
+@app.command()  # `canary site`
+def site() -> None:  # Phase 12: refresh the public website's data files
+    from canary import site as sw  # imported here so other commands stay fast
+
+    print(sw.run())  # breaches per method
+
+
 def _compose(*args: str) -> None:  # run docker compose on Canary's own file
     import subprocess  # starts docker
 

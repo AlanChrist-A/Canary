@@ -92,7 +92,8 @@ def run(catalog=None) -> dict:  # `canary stress`: crisis table, shocks, chart, 
         rows.append({"crisis": name, "from": str(a), "to": str(b), "days": len(d), "worst_day": str(d.idxmax()),
                      "worst_day_loss": float(d.max()), "days_over_var": int((d > var).sum()), "end_loss": float(-path.iloc[-1]),
                      "worst_loss": float(-path.min()), "worst_on": str(path.idxmin()),
-                     "breaches_then": int(((old > a) & (old <= b)).sum()) if a.year >= 2013 else None, "no_data": r["still"]})
+                     "breaches_then": int(((old > a) & (old <= b)).sum()) if a.year >= 2013 else None, "no_data": r["still"],
+                     "path_pct": (100 * path / values.sum()).round(2).tolist()})
         paths[name] = path  # for the chart
     silver = catalog.load_table("silver.prices").scan().to_pandas()  # local-currency prices
     local = silver[silver["date"] <= as_of].pivot(index="date", columns="symbol", values="adj_close").sort_index()

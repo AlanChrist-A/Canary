@@ -51,7 +51,7 @@ Short answers to say out loud. Every number comes from `docs/results/`.
 ## Two-minute demo script
 | Time | Show | Say |
 |---|---|---|
-| 0:00 | Dashboard, Today | "This fund could lose about this much tomorrow. The number was committed before the market opened." |
+| 0:00 | Dashboard, top of the page | "This fund could lose about this much tomorrow. The number was committed before the market opened." |
 | 0:20 | GitHub history of `docs/results/live/forecasts/` | "Git shows when each forecast was made, so I cannot edit it later." |
 | 0:40 | Q1 page | "Seven methods, rules fixed in advance. Only two passed." |
 | 1:00 | Final verdict page | "I opened this window once. The winner held: 6 breaches, 5 expected." |
@@ -59,4 +59,4 @@ Short answers to say out loud. Every number comes from `docs/results/`.
 | 1:30 | Crisis Replay, then move a stress slider | "Here is 2008 on today's fund. And here is any shock you like." |
 | 1:50 | README limitations | "These are the limits I know about." |
 
-Record with the Windows Snipping Tool (Win + Shift + R). Open the [dashboard](https://canary.alanchrist.workers.dev) before recording: the first load takes up to a minute.
+Record with the Windows Snipping Tool (Win + Shift + R). Open the [dashboard](https://canary.alanchrist.workers.dev) before recording.
