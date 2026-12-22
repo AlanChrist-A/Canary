@@ -1,5 +1,5 @@
 # Airflow and Spark for Canary. Start one at a time: each needs over 1 GB of RAM.
-#   canary up      start Airflow at http://localhost:8085 (the first start installs packages, a few minutes)
+#   canary up      start Airflow at http://localhost:8085 (every start installs packages: about 10 minutes on a busy laptop)
 #   canary down    stop and remove it (only Canary's own containers)
 #   docker compose -f docker/compose.yaml build spark    build the image `canary bench` uses
 name: canary  # keeps these containers apart from other projects

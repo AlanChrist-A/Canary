@@ -58,7 +58,7 @@ uv run canary backtest
 
 Other commands: `canary stress` (Crisis Replay), `canary daily` (the live run), `canary bench` (Q3), and `canary --help` for the rest.
 
-**Docker is optional.** `canary up` starts Airflow at http://localhost:8085, and `canary down` stops it. For the Spark part of Q3, build the image once: `docker compose -f docker/compose.yaml build spark`.
+**Docker is optional.** `canary up` starts Airflow at http://localhost:8085 (allow about 10 minutes, since it installs packages first), and `canary down` stops it. For the Spark part of Q3, build the image once: `docker compose -f docker/compose.yaml build spark`.
 
 ## Known limitations
 

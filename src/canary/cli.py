@@ -180,7 +180,7 @@ def _compose(*args: str) -> None:  # run docker compose on Canary's own file
 
 @app.command()  # `canary up`
 def up() -> None:  # Phase 13: start Airflow in Docker
-    print("Airflow will be at http://localhost:8085 (the first start takes a few minutes)")  # where to look
+    print("Airflow will be at http://localhost:8085 (it installs packages first: about 10 minutes)")  # where to look
     _compose("up", "-d", "airflow")  # in the background
 
 
