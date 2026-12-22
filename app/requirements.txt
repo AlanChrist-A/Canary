@@ -1,0 +1,3 @@
+# Packages for the public dashboard only (Streamlit Community Cloud reads this file)
+streamlit>=1.40
+pandas>=2.2

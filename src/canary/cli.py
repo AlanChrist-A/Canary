@@ -160,5 +160,15 @@ def bench(report: bool = False, hours: float = 12.0) -> None:  # Q3 benchmark; w
     print(b.report() if report else b.run(hours))  # write the report, or measure what is left
 
 
+@app.command()  # `canary stress`
+def stress() -> None:  # Phase 11: past crises and what-if shocks on tonight's portfolio
+    from canary import stress as st  # imported here so other commands stay fast
+
+    o = st.run()  # crisis_replay.md, crisis_replay.png, stress.json
+    for r in o["crises"]:  # one line per crisis
+        print(f"{r['crisis']}: worst day {r['worst_day_loss'] / 1e7:.2f} cr, worst point {r['worst_loss'] / 1e7:.2f} cr")
+    print({n: round(p["Total"] / 1e7, 2) for n, p in o["shocks"].items()})  # shocks in crore
+
+
 if __name__ == "__main__":  # allows `python -m canary.cli`
     app()  # start the command-line tool

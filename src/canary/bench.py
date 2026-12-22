@@ -34,7 +34,7 @@ CUTOFF = 30 * 60  # seconds allowed for the warm-up run
 RAM_CAP = 3 * 1024**3  # 3 GB for every engine
 SEED = 42  # same seed as the risk engine
 MAX_LOAD = 40.0  # a cell starts only when other programs use less than this % of the CPU (ADR 0020 amendment)
-SPARE_RAM = 1.0 * 1024**3  # RAM always left for other programs
+SPARE_RAM = 0.5 * 1024**3  # RAM always left for other programs
 ROWS = WORK / "rows.json"  # every measured cell, saved after each one so the queue can resume
 
 

@@ -1,0 +1,132 @@
+{
+  "as_of": "2026-12-10",
+  "nav_inr": 5751893479.44834,
+  "method": "M4",
+  "var_99": 54430950.75,
+  "es_975": 56132562.97,
+  "crises": [
+    {
+      "crisis": "Lehman 2008",
+      "from": "2008-09-12",
+      "to": "2008-11-20",
+      "days": 49,
+      "worst_day": "2008-10-24",
+      "worst_day_loss": 400234861.2653415,
+      "days_over_var": 25,
+      "end_loss": 1469003815.3803854,
+      "worst_loss": 1469003815.3803854,
+      "worst_on": "2008-11-20",
+      "breaches_then": null,
+      "no_data": [
+        "LTGILTBEES.NS"
+      ]
+    },
+    {
+      "crisis": "Taper tantrum 2013",
+      "from": "2013-05-21",
+      "to": "2013-08-28",
+      "days": 71,
+      "worst_day": "2013-08-16",
+      "worst_day_loss": 103479458.80730188,
+      "days_over_var": 6,
+      "end_loss": -153947449.08733538,
+      "worst_loss": 150596478.320867,
+      "worst_on": "2013-06-24",
+      "breaches_then": 2,
+      "no_data": [
+        "LTGILTBEES.NS"
+      ]
+    },
+    {
+      "crisis": "Demonetisation 2016",
+      "from": "2016-11-08",
+      "to": "2016-12-26",
+      "days": 34,
+      "worst_day": "2016-11-11",
+      "worst_day_loss": 54707030.32573117,
+      "days_over_var": 1,
+      "end_loss": -9248553.89480702,
+      "worst_loss": 77561920.6543857,
+      "worst_on": "2016-11-21",
+      "breaches_then": 0,
+      "no_data": [
+        "LTGILTBEES.NS"
+      ]
+    },
+    {
+      "crisis": "Covid crash 2020",
+      "from": "2020-02-19",
+      "to": "2020-03-23",
+      "days": 23,
+      "worst_day": "2020-03-12",
+      "worst_day_loss": 378240850.95545876,
+      "days_over_var": 13,
+      "end_loss": 1424861716.1106043,
+      "worst_loss": 1424861716.1106043,
+      "worst_on": "2020-03-23",
+      "breaches_then": 3,
+      "no_data": []
+    },
+    {
+      "crisis": "Rate shock 2022",
+      "from": "2022-01-03",
+      "to": "2022-10-14",
+      "days": 203,
+      "worst_day": "2022-06-13",
+      "worst_day_loss": 150288543.55703312,
+      "days_over_var": 17,
+      "end_loss": 208144761.02688456,
+      "worst_loss": 551174312.2537909,
+      "worst_on": "2022-06-20",
+      "breaches_then": 2,
+      "no_data": []
+    }
+  ],
+  "sensitivities": {
+    "india_eq_inr": 2878349164.19707,
+    "india_beta": 0.9137767616246438,
+    "us_eq_inr": 1420311447.7689579,
+    "us_beta": 0.9359620287584677,
+    "ust_inr": 584758967.8128561,
+    "ust_duration": 7.820413243536715,
+    "ust_convexity": 73.9836126323251,
+    "gsec_inr": 868473899.6694564
+  },
+  "shocks": {
+    "Stocks fall 20%": {
+      "India stocks": -526033715.61699986,
+      "US stocks": -265871516.82454214,
+      "US 10-year": 0.0,
+      "India bond": 0.0,
+      "Total": -791905232.441542
+    },
+    "Rupee strengthens 10%": {
+      "India stocks": 0.0,
+      "US stocks": -142031144.77689576,
+      "US 10-year": -58475896.78128559,
+      "India bond": 0.0,
+      "Total": -200507041.55818135
+    },
+    "Rupee weakens 10%": {
+      "India stocks": 0.0,
+      "US stocks": 142031144.7768959,
+      "US 10-year": 58475896.78128566,
+      "India bond": 0.0,
+      "Total": 200507041.55818158
+    },
+    "Rates jump": {
+      "India stocks": 0.0,
+      "US stocks": 0.0,
+      "US 10-year": -82808619.33162148,
+      "India bond": -86847389.96694565,
+      "Total": -169656009.29856712
+    },
+    "Everything goes wrong": {
+      "India stocks": -526033715.61699986,
+      "US stocks": -323593513.37176305,
+      "US 10-year": -107906136.75568326,
+      "India bond": -86847389.96694565,
+      "Total": -1044380755.7113918
+    }
+  }
+}

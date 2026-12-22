@@ -24,7 +24,7 @@ Seen before this change: a few smoke-test cells and one before/after pair for th
 | Item | Choice | Why |
 |---|---|---|
 | Docker | Never shut down. Only our own `canary-bench` container is started or removed | Other projects are using it |
-| When a cell starts | Only when plugged in, with the cell's RAM plus 1 GB free, and other programs using at most 40% of the CPU | Does not slow the others, and a time measured at 100% load means nothing |
+| When a cell starts | Only when plugged in, with the cell's RAM plus 0.5 GB free, and other programs using at most 40% of the CPU | Does not slow the others, and a time measured at 100% load means nothing |
 | Order | Smallest scenario count first; for each size the three engines run back to back when RAM allows | All three see similar conditions |
 | Resume | Every finished cell is saved at once (`.local/bench/rows.json`); a rerun continues | The laptop sleeps and restarts |
 | Not a result | A cell is measured again if the laptop slept or was unplugged during it, or if it crashed (3 tries) | "Did not finish" must mean the engine hit a frozen limit, not that the laptop was busy |
