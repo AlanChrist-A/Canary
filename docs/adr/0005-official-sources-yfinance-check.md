@@ -7,3 +7,5 @@
 **Why:** Official sources have clearer terms. A cross-source check is a real bank data-quality control.
 
 **Licence rule:** Raw prices stay in the private R2 bucket. Only computed results are public.
+
+**Review 2026-12-22 (Phase 13):** partly replaced by ADR 0013: Yahoo is the main source for India, and stands in for Tiingo until its key arrives. Raw prices stay on the laptop. The licence rule still holds and `tests/test_app.py` checks it.

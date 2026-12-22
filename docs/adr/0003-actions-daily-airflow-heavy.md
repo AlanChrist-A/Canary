@@ -9,3 +9,5 @@
 **Why:** Daily forecasts never depend on the laptop. Airflow adds a resume skill that Hammer Time (Dagster) does not show.
 
 **Trade-off:** There are two schedulers. Both call the same `canary` CLI commands, so the logic exists only once.
+
+**Review 2026-12-22 (Phase 13):** still the plan, but the daily run uses the laptop's Task Scheduler until the catalog is on R2 (ADR 0017), so for now the live record does depend on the laptop. Airflow starts with `canary up`.

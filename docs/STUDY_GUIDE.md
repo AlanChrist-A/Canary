@@ -1,7 +1,7 @@
 # Canary Study Guide
 
 **What this is:** your map for learning Canary from its code. It is written in simple terms and updated at the end of every phase.
-**Status:** Phases 0-6, 8 and 9 done; Phase 7 (daily live run) built and collecting its first 10 runs; Phase 10 (Q3 Spark benchmark) next.
+**Status:** Phases 0-6, 8, 9 and 11 done. Phase 7 (live run) is collecting 10 runs in a row. Phase 10 (Spark benchmark) is built and still being measured. Phase 12 (dashboard) works locally and is not deployed yet. Phase 13 (release) is built. Phase 14: the script and interview pack are written; the video is not recorded.
 
 ## 1. How to study this project
 1. Read [ARCHITECTURE.md](ARCHITECTURE.md) sections 1-3. They explain what Canary does and why.
@@ -59,6 +59,13 @@
 | Holdout (locked window) | Data kept unseen until every choice is frozen, then used once to check the result honestly. |
 | Freeze by commit hash | The exact code version that produced a result, so nobody can change the method afterwards unseen. |
 | Exact binomial interval | The range of breach rates consistent with the count seen; with few days it is very wide. |
+| Partition | A slice of the data that one Spark worker handles; here one per core. |
+| Shuffle | Moving data between workers (e.g. for a sort or group-by); often the slowest step. |
+| Skew | One partition gets far more work than the others, so everyone waits for it. |
+| Broadcast | Sending a small object (here the Cholesky matrix) to every worker once. |
+| Lazy evaluation | A Spark DataFrame is a recipe; each action (count, quantile, avg) cooks it again unless you `cache()` it. |
+| Crossover | The smallest problem size where the heavier tool (Spark) starts beating the lighter ones. |
+| Wilson-Hilferty | A closed-form way to turn one normal draw into an approximate chi-square draw. |
 
 ## 3. Files and how they connect
 
@@ -249,6 +256,58 @@
 - **Two years prove little.** M4's breach-rate interval is 0.44% to 2.61%, so the locked test can catch a bad method but cannot prove a good one.
 - **Log before you look.** The opening line is written before any number exists, so even a crash would count as the one opening.
 - **Dry-run on seen data.** The report code was tried on late 2024 first, so no bug could waste the single opening.
+
+### Phase 10 (Q3 Spark benchmark)
+| File | What it does | Read it for |
+|---|---|---|
+| `src/canary/bench.py` | Builds the inputs, runs NumPy and DuckDB cells in child processes, starts Spark cells in Docker, watches time and RAM, applies the frozen rules, writes the report and chart | How to benchmark fairly: same workload, same RAM cap, warm-up, median of 5 |
+| `bench/spark_mc.py` | The M6 simulation in PySpark: `spark.range` + `mapInArrow`, NumPy inside each worker; `--tuned` caches the losses | A Spark job that runs Python on every partition |
+| `docker/spark.Dockerfile` | The pinned Spark 4.1.4 image plus numpy, pyarrow and pandas | Why mapInArrow needs all three |
+| `tests/test_bench.py` | DuckDB matches NumPy; skip, correctness and crossover rules | Testing a benchmark's rules without running it |
+| `docs/adr/0020-q3-benchmark.md` | Engine style, RAM cap, cut-off, the 12-holding correction | The choices behind the numbers |
+| `docs/results/q3_benchmark.md` | Every cell, the answer, the bottleneck before/after | The Q3 result |
+
+**Flow:** `canary bench` waits for the charger, spare CPU and enough free RAM, runs one cell at a time and saves each finished one, so it can stop and resume → `canary bench --report` → `q3_benchmark.md`, `q3_benchmark.json`, `q3_crossover.png`.
+
+**Lessons from Phase 10 (so far; the measurements are not finished):**
+- **A busy machine gives wrong timings.** The first try ran beside other containers, so it was thrown away. Now a cell starts only when CPU, RAM and power allow it.
+- **Save after every cell.** A long benchmark on a laptop will be interrupted, so each finished cell is kept.
+
+### Phase 11 (Crisis Replay + stress)
+| File | What it does | Read it for |
+|---|---|---|
+| `src/canary/stress.py` | Applies the returns of five past crises to tonight's holdings, compares the losses with VaR and ES, writes the report, chart and `stress.json` | The difference between a 1-day number and a crisis |
+| `src/canary/shock.py` | What-if P&L from position values and sensitivities, with no imports | Beta, duration and convexity in 10 lines |
+| `tests/test_stress.py` | Replay, shocks, beta and bond repricing against hand-worked numbers | How to check finance maths |
+| `docs/adr/0021-crisis-replay.md` | Dates, shocks and data choices, fixed before any number | What each choice hides |
+| `docs/results/crisis_replay.md` | The result tables | The headline: 2008 costs 25.5% of the fund |
+
+**Flow:** `canary stress` → newest sealed forecast (VaR, ES, date) → value of each holding that day → each crisis: past returns × tonight's values → shocks from betas and duration → report, chart, `stress.json`.
+
+**Lessons from Phase 11:**
+- **VaR is not a worst case.** The worst 2008 day was 7.4 times tonight's VaR.
+- **A stronger rupee hurts this fund,** because it holds dollar assets.
+- **Say what is missing.** The Indian bond has no price before 2018, so it is assumed not to move, and the report says so.
+- **A good rule can be wrong elsewhere.** The "drop moves above 25%" data check would have deleted Citigroup's real 2008 moves, so it is not used there.
+
+### Phase 12 (dashboard)
+| File | What it does | Read it for |
+|---|---|---|
+| `app/streamlit_app.py` | Eight pages that read only `docs/results/` | How little code a data app needs |
+| `app/requirements.txt` | The two packages Streamlit Community Cloud installs | Why the app does not need the whole project |
+| `tests/test_app.py` | Every page renders; no price-like field is in any committed data file | Testing a web app without a browser |
+
+**Lessons from Phase 12:**
+- **Publish sensitivities, not prices.** The sliders need only position values, betas and duration, so no licensed data leaves the laptop.
+- **Show stale data as stale.** The first page warns when the newest forecast is more than 5 days old.
+
+### Phase 13 (release)
+| File | What it does | Read it for |
+|---|---|---|
+| `.github/workflows/ci.yml` | Lint and all tests on a clean Linux machine for every push | What "works on my machine" misses |
+| `docker/compose.yaml` | Airflow, plus the build of the Spark image | Local-only ports, memory limits, profiles |
+| `canary up` / `canary down` | Start and stop Canary's own containers | One project name keeps other projects safe |
+| `docs/INTERVIEW.md` | Phase 14: 60-second pitch, questions and the demo script | Say it out loud |
 
 ## 4. How to review the code
 - Does every line have a true, simple comment?

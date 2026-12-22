@@ -1,0 +1,18 @@
+# Lint and tests on every push and pull request. No secrets and no market data are needed.
+name: ci  # name shown in the Actions tab
+
+on: [push, pull_request]  # when it runs
+
+permissions:  # least privilege
+  contents: read  # it only reads the code
+
+jobs:  # one job
+  test:  # its id
+    runs-on: ubuntu-latest  # a fresh Linux machine
+    timeout-minutes: 20  # stop a stuck run
+    steps:  # in order
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4, pinned by commit
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6 (uv), pinned by commit
+      - run: uv sync --frozen --group app  # exactly what uv.lock says, plus Streamlit for the dashboard tests
+      - run: uv run --no-sync ruff check src tests app bench airflow scripts  # style and common bugs
+      - run: uv run --no-sync pytest -q  # every test

@@ -11,3 +11,5 @@
 **Status check 2026-12-01:** Basin Catalog has been generally available since 1 Oct 2026. The free monthly allowance is 1 million catalog operations, and R2 storage is free up to 10 GB. It needs an R2 subscription and a linked payment card. Our daily use is far below the free allowance [Estimate].
 
 **Risk:** a young service whose terms may change. The fallback is a PyIceberg SQL catalog, which is a config-only change.
+
+**Review 2026-12-22 (Phase 13):** not on R2 yet; it needs the user's Cloudflare account and card. Tables live in a local SQLite catalog, and `CANARY_STORE` picks the folder.

@@ -170,5 +170,24 @@ def stress() -> None:  # Phase 11: past crises and what-if shocks on tonight's p
     print({n: round(p["Total"] / 1e7, 2) for n, p in o["shocks"].items()})  # shocks in crore
 
 
+def _compose(*args: str) -> None:  # run docker compose on Canary's own file
+    import subprocess  # starts docker
+
+    from canary.config import ROOT  # the repo folder
+
+    raise typer.Exit(subprocess.run(["docker", "compose", "-f", str(ROOT / "docker" / "compose.yaml"), *args], check=False).returncode)
+
+
+@app.command()  # `canary up`
+def up() -> None:  # Phase 13: start Airflow in Docker
+    print("Airflow will be at http://localhost:8085 (the first start takes a few minutes)")  # where to look
+    _compose("up", "-d", "airflow")  # in the background
+
+
+@app.command()  # `canary down`
+def down() -> None:  # stop Canary's containers, never another project's
+    _compose("down")  # stop and remove
+
+
 if __name__ == "__main__":  # allows `python -m canary.cli`
     app()  # start the command-line tool
