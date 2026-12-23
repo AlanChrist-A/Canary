@@ -2,7 +2,9 @@
 
 from types import SimpleNamespace  # stand-ins for psutil results
 
+import duckdb  # its out-of-memory error
 import numpy as np  # arrays
+import pytest  # test helpers
 from scipy import stats  # exact chi-square
 
 from canary import bench  # the module under test
@@ -65,3 +67,15 @@ def test_answer_and_check():  # crossover and the 2% rule
     assert rows[-1]["correct"] is False  # 3% off NumPy: fails the rule
     assert bench.answer([r for r in rows if r["n"] == 1], 3) is None  # Spark never wins
     assert bench.answer(rows[:1] + rows[2:3], 3) is None  # DuckDB not measured yet: no claim
+
+
+def test_duckdb_out_of_memory_is_a_result(tmp_path, monkeypatch):  # recorded as "did not finish", never retried
+    class Full:  # a connection whose disk and RAM are full
+        def execute(self, sql):  # every query fails
+            raise duckdb.OutOfMemoryException("full")
+
+    np.savez(tmp_path / "in.npz", chol=np.eye(2), v=np.ones(2), nu=5.0)  # tiny inputs
+    monkeypatch.setattr(bench, "duckdb_con", lambda *a: Full())  # use it
+    with pytest.raises(SystemExit) as stop:  # the child ends
+        bench.child("duckdb", str(tmp_path / "in.npz"), 10, 1)  # one cell
+    assert stop.value.code == 137  # the code `cell` reads as out of RAM

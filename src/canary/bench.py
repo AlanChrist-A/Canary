@@ -16,6 +16,7 @@ import time  # clocks
 from pathlib import Path  # file paths
 
 import numpy as np  # arrays
+import pandas as pd  # the Cholesky rows for DuckDB
 import psutil  # memory of a process tree
 
 ROOT = Path(__file__).resolve().parents[2]  # the repo folder
@@ -109,7 +110,8 @@ def duckdb_con(chol: np.ndarray, v: np.ndarray, nu: float):  # a DuckDB connecti
                 "SET max_temp_directory_size='10GB'")  # spill below 3 GB of RAM, and never fill the disk
     i, j = np.tril_indices(len(v))  # lower triangle positions
     con.execute("CREATE TABLE chol(i INT, j INT, l DOUBLE)")  # L as rows
-    con.executemany("INSERT INTO chol VALUES (?, ?, ?)", list(zip(i.tolist(), j.tolist(), chol[i, j].tolist())))  # fill
+    con.register("low", pd.DataFrame({"i": i, "j": j, "l": chol[i, j]}))  # one row per number
+    con.execute("INSERT INTO chol SELECT i, j, l FROM low")  # DuckDB reads the frame at once (row by row took minutes)
     con.execute("CREATE TABLE val(i INT, v DOUBLE)")  # holding values
     con.executemany("INSERT INTO val VALUES (?, ?)", list(enumerate(v.tolist())))  # fill
     lw = np.log(stats.chi2.ppf(stats.norm.cdf(np.arange(-600, 601) / 100), nu) / nu)  # ln(chi2/nu) at each normal g
@@ -128,7 +130,12 @@ def child(engine: str, path: str, n: int, runs: int) -> None:  # runs inside the
         once = lambda: con.execute(sql).fetchone()  # one run
     for label in ["WARM"] + ["RUN"] * runs:  # warm-up, then the timed runs
         t0 = time.perf_counter()  # start the clock
-        var, es = once()  # the workload
+        try:  # DuckDB raises when its RAM and its 10 GB of spill space are both full
+            var, es = once()  # the workload
+        except Exception as err:  # any error
+            if type(err).__name__ == "OutOfMemoryException":  # DuckDB's own class
+                sys.exit(137)  # the usual out-of-memory code, so the cell is recorded and not retried
+            raise  # a real bug
         print(f"{label} {time.perf_counter() - t0}", flush=True)  # its wall time
     print(f"RESULT {var} {es}", flush=True)  # numbers from the last run
 

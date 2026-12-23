@@ -33,3 +33,5 @@ Seen before this change: a few smoke-test cells and one before/after pair for th
 | Docker VM | Now 8 GB (raised for another project on 2026-12-16). Spark's container is still capped at 3 GB | Same budget as before |
 
 **Amendment 2026-12-22, DuckDB chi-square.** The first version used the Wilson-Hilferty formula. For a rare very negative g it gives a chi-square near 0, and that one scenario becomes a huge loss: in 40 runs of 200,000 scenarios (df 6) the ES was up to 56 times NumPy's, and VaR was 1.6% high on average. A failing CI run led to the check. The quantile table replaced it before any DuckDB cell of the kept grid was measured, so no result changed.
+
+**Note 2026-12-23, DuckDB at 1,000 assets.** At 10,000 scenarios the SQL query joins about 5 billion rows. It filled its 2,500 MB of RAM and then the 10 GB of disk allowed above, and stopped. The limits were set before any cell was measured, so they stay, and the cell counts as "did not finish (RAM)". The code first reported this as an unknown failure and retried; it now records it. DuckDB's input table is also loaded in one step instead of row by row, which is setup and not part of any timing.

@@ -64,7 +64,7 @@ Other commands: `canary stress` (Crisis Replay), `canary daily` (the live run), 
 
 ## Known limitations
 
-- **The live record is short.** It runs on a laptop until the tables move to Cloudflare R2, so days when the laptop is off or on battery are missed. A missed day is never filled in later.
+- **The live record is short.** It runs on a laptop until the tables move to Cloudflare R2, so a day is missed when the laptop is off or asleep until the market opens. A missed day is never filled in later.
 - **99% tests are weak on short windows.** 497 locked days give about 5 expected breaches: enough to catch a bad method, not to prove a good one.
 - **Yahoo is the main price source.** NSE blocks scripts, and this project does not work around that ([ADR 0013](docs/adr/0013-nse-blocked-yahoo-main-for-india.md)).
 - **The Indian bond is an ETF that started in 2018.** The fund holds that weight as cash until May 2020, when the ETF has the 500 days of history the methods need.
