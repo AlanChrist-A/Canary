@@ -1,7 +1,7 @@
 # Canary Study Guide
 
 **What this is:** your map for learning Canary from its code. It is written in simple terms and updated at the end of every phase.
-**Status:** Phases 0-6, 8, 9 and 11 done. Phase 7 (live run) is collecting 10 runs in a row. Phase 10 (Spark benchmark) is built and still being measured. Phase 12 (dashboard) is [live](https://canary.alanchrist.workers.dev). Phase 13 (release) is built. Phase 14: the script and interview pack are written; the video is not recorded.
+**Status:** Phases 0-6 and 8-11 done. Phase 7 (live run) is collecting 10 runs in a row. Phase 12 (dashboard) is [live](https://canary.alanchrist.workers.dev). Phase 13 (release) is built. Phase 14: the script and interview pack are written; the video is not recorded.
 
 ## 1. How to study this project
 1. Read [ARCHITECTURE.md](ARCHITECTURE.md) sections 1-3. They explain what Canary does and why.
@@ -218,6 +218,7 @@
 - **Live needs locked data as input.** A 500-day window in December 2026 is entirely locked, so "inputs only" is written down and guarded.
 - **Rerun = no change.** The second run of 2026-12-10 produced byte-identical files.
 - **Sealed means before the outcome.** A test run at 16:00 IST forecast a day on which India had already closed, so that forecast was thrown away; the record starts with a 07:00 run.
+- **A late run must not seal.** If the laptop wakes after India opens, the job scores old forecasts but does not save a new one, so that day stays blank.
 
 ### Phase 8 (Q2 volatility study)
 | File | What it does | Read it for |
@@ -269,7 +270,11 @@
 
 **Flow:** `canary bench` waits for the charger, spare CPU and enough free RAM, runs one cell at a time and saves each finished one, so it can stop and resume → `canary bench --report` → `q3_benchmark.md`, `q3_benchmark.json`, `q3_crossover.png`.
 
-**Lessons from Phase 10 (so far; the measurements are not finished):**
+**Result:** with the real fund's 12 assets, NumPy beat Spark at every size. With 100 or 1,000 assets, Spark won from 1 million scenarios.
+
+**Lessons from Phase 10:**
+- **Ask why the winner won.** At 1,000 assets Spark won because NumPy ran out of its 3 GB, not because Spark was faster. NumPy in smaller batches was not tested.
+- **Look at the chart, not only the table.** Colours were given out in drawing order, so where DuckDB had no points, Spark was drawn in DuckDB's colour. Each engine now has a fixed colour.
 - **A busy machine gives wrong timings.** The first try ran beside other containers, so it was thrown away. Now a cell starts only when CPU, RAM and power allow it.
 - **A flaky test can be a real bug.** The DuckDB engine used a chi-square shortcut that rarely gave a value near 0, which blew up ES. CI failed once, and repeating the run 40 times showed why.
 - **Save after every cell.** A long benchmark on a laptop will be interrupted, so each finished cell is kept.

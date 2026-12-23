@@ -18,7 +18,7 @@ Short answers to say out loud. Every number comes from `docs/results/`.
 | 7 Live run | Each forecast is sealed in git before its outcome. Missed days stay missing |
 | 8 ML | LightGBM had 156 breaches against 32 for GARCH, so the answer is "no gain" |
 | 9 Locked window | Opened once, by a command that refuses a second run |
-| 10 Spark | NumPy, DuckDB and Spark run the same simulation with the same memory cap |
+| 10 Spark | NumPy, DuckDB and Spark run the same simulation with the same memory cap. Spark never won for the real 12-asset fund; it won from 1 million scenarios at 100 assets |
 | 11 Crises | Lehman replayed on today's fund loses 25.5% in 10 weeks |
 | 12 Dashboard | It reads only computed results. A test checks that no raw price is published |
 | 13 Release | CI runs lint and all tests on a clean machine |
@@ -44,7 +44,7 @@ Short answers to say out loud. Every number comes from `docs/results/`.
 
 **What are shuffle and skew in Spark?** A shuffle moves rows between workers, which is slow. Skew means one worker gets far more rows than the others. My job needs little shuffling; its cost was computing the scenarios twice, so I cached them.
 
-**When is Spark the wrong tool?** When the data fits in one machine's memory. The real dataset here does, so the risk engine uses NumPy. Spark appears only in the benchmark.
+**When is Spark the wrong tool?** When the data fits in one machine's memory. The real dataset here does, so the risk engine uses NumPy. In my benchmark NumPy beat Spark at every size for the real 12 assets. At 100 assets and 1 million scenarios Spark won, 5.2 s against 8.3 s. At 1,000 assets it won because NumPy ran out of its 3 GB; I did not test NumPy in smaller batches.
 
 **What would you do next?** Move the tables to a shared cloud catalog, so the live run stops depending on my laptop.
 

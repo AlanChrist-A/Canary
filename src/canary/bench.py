@@ -273,10 +273,10 @@ def chart(rows: list[dict], path: Path = OUT_PNG) -> None:  # median time vs sce
 
     fig, axes = plt.subplots(1, len(SIZES), figsize=(13, 4), sharey=True)  # one panel per size
     for ax, k in zip(axes, SIZES):  # each size
-        for e in ENGINES:  # each engine
+        for i, e in enumerate(ENGINES):  # each engine
             pts = [(r["n"], r["median_s"]) for r in rows if r["engine"] == e and r["k"] == k and r.get("median_s") and not r.get("tuned")]
             if pts:  # something finished
-                ax.plot(*zip(*pts), marker="o", label=e)  # its curve
+                ax.plot(*zip(*pts), marker="o", label=e, color=f"C{i}")  # its curve; one colour per engine in every panel
         ax.set(xscale="log", yscale="log", xlabel="scenarios", title=f"{k} assets")  # log-log
         ax.grid(alpha=0.3)  # light grid
     axes[0].set_ylabel("median wall time (s)")  # y label
@@ -307,8 +307,9 @@ def write_md(rows: list[dict], hw: dict, tuning: dict | None, path: Path = OUT_M
         ts, load = r.get("times_s") or [], r.get("load_pct")  # the 5 runs; other programs' load
         gap = None if r.get("var_gap") is None else 100 * r["var_gap"]  # percent
         L.append(f"| {r['engine']} | {r['k']} | {r['n']:,} | {r['status']} | {_fmt(r.get('median_s'))} | "
-                 f"{f'{min(ts):.2f}-{max(ts):.2f}' if ts else '-'} | {r.get('peak_mb') or '-'} | {_fmt(r.get('var99'), 0)} | {_fmt(gap)}% | {ok} | "
+                 f"{f'{min(ts):.2f}-{max(ts):.2f}' if ts else '-'} | {r.get('peak_mb') or '-'} | {_fmt(r.get('var99'), 0)} | {_fmt(gap)}{'' if gap is None else '%'} | {ok} | "
                  f"{f'{load[0]:.0f}% / {load[1]:.0f}%' if load else '-'} |")  # the row
+    L += ["", "## How to read this", "", READING_NOTE]  # what the numbers do and do not show
     if tuning:  # before/after section
         L += ["", "## Spark bottleneck: before and after", ""] + tuning["text"]  # written by hand from the Spark UI
     path.write_text("\n".join(L) + "\n", encoding="utf-8")  # save
@@ -358,6 +359,14 @@ def report() -> str:  # check, chart, write the report
              f"{r['peak_mb']} | {r['var99']:,.0f} | {r['es975']:,.0f} |" for r in (b, a)]
     write_md(rows, hw, {"text": text + ["", TUNING_NOTE]})  # the report
     return OUT_MD.read_text(encoding="utf-8")  # show it
+
+
+READING_NOTE = """- **For the real fund (12 assets), Spark never won.** NumPy was faster at every size. The closest was 10 million scenarios: 8.77 s against 9.48 s.
+- **At 100 assets Spark won on speed.** At 1 million scenarios it took 5.19 s against NumPy's 8.34 s. DuckDB had already run out of memory.
+- **At 1,000 assets Spark won because the others ran out of memory.** At 100,000 scenarios, the last size NumPy finished, the two were level (12.54 s and 12.74 s).
+- **NumPy was not run in batches.** It uses the risk engine's own code, which builds the whole table at once. A version that works in smaller batches could avoid the 3 GB limit; it was not tested, so this does not show that Spark beats it.
+- **Start-up time is not counted** for any engine, which favours Spark.
+- **The last Spark cell (1,000 assets, 10 million) is noisy.** Other programs were using 65% of the CPU just before it and 94% just after, so read its time as rough. It does not affect the answer, because Spark already won at 1 million."""
 
 
 TUNING_NOTE = """**What the Spark UI showed (before):** every run is two jobs, `approxQuantile` for the two cut-offs and `filter + avg` for ES. Both jobs scan all 1,000,000 scenario ids again (stage input = 1,000,000 records each, about 40 s of executor time each), because a Spark DataFrame is only a recipe: the second action re-draws and revalues every scenario from scratch. **Fix:** `cache()` the loss column after it is first computed, so the ES pass reads memory instead of re-running NumPy in 8 Python workers. Same seed, so VaR and ES are identical before and after."""

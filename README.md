@@ -12,7 +12,7 @@ Canary forecasts how much the fund could lose on its next trading day (99% VaR a
 |---|---|---|
 | Q1: which of 7 risk methods can be trusted? | **M4 (EWMA volatility + Student-t).** It passed every test on 2013-2024, then again on a locked window opened once: 6 breaches in 497 days, 5.0 expected | [Backtest](docs/results/backtest_dev.md), [final verdict](docs/results/locked_verdict.md) |
 | Q2: does machine learning improve the volatility forecast? | **No.** LightGBM gave 156 breaches against 32 for GARCH(1,1), with 31.1 expected | [Q2 study](docs/results/q2_volatility.md) |
-| Q3: when is Spark worth it? | Benchmark still being measured | [Rules](docs/results/questions.md), [method](docs/adr/0020-q3-benchmark.md) |
+| Q3: when is Spark worth it? | **Not for this fund.** With its 12 holdings, NumPy won at every size up to 10 million scenarios. With 100 or 1,000 assets, Spark won from 1 million scenarios | [Benchmark](docs/results/q3_benchmark.md), [method](docs/adr/0020-q3-benchmark.md) |
 | What would a past crisis do to the fund today? | 2008 replayed: worst day 7.4 times the 1-day VaR, and 25.5% of the fund lost in 10 weeks | [Crisis Replay](docs/results/crisis_replay.md) |
 
 The questions, tests and pass rules were [written down](docs/results/questions.md) before any backtest result existed.
