@@ -51,7 +51,7 @@ async function live() { // the last line of the book
   const rows = text.trim().split("\n").slice(1).map((r) => r.split(",")).filter((r) => r[2] === "M4"); // the chosen method only
   const broke = rows.filter((r) => /true/i.test(r[7])).length;
   $("live").textContent = rows.length
-    ? `Live since December 2026: ${rows.length} forecasts marked, ${broke} broke the limit.`
+    ? `Live since December 2026: ${rows.length} ${rows.length === 1 ? "forecast" : "forecasts"} marked, ${broke} broke the limit.`
     : "Live since December 2026: no forecast has been marked yet.";
 }
 
