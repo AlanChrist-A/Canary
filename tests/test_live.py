@@ -88,6 +88,14 @@ def test_score_refuses_locked_target(tmp_live):  # a forecast whose target is lo
         live.score(pd.Series({D(2026, 11, 27): 1.0}), days)  # refused
 
 
+def test_late_run_cannot_seal():  # a missed 07:00 run that starts after the open must not make a "forecast"
+    def at(*a): return dt.datetime(*a, tzinfo=live.IST)  # India time
+    assert live.in_time(D(2026, 12, 22), at(2026, 12, 23, 7, 0))  # Wednesday morning, before the open
+    assert not live.in_time(D(2026, 12, 22), at(2026, 12, 23, 9, 15))  # trading has started
+    assert not live.in_time(D(2026, 12, 22), at(2026, 12, 23, 19, 20))  # Wednesday evening
+    assert live.in_time(D(2026, 12, 24), at(2026, 12, 26, 12, 0))  # Christmas and the weekend: next open is Monday
+
+
 def test_missed_run_is_detected(tmp_live):  # the self-check that the schedule ran
     seal(tmp_live, "2026-12-07", 1.0)  # Monday sealed, Tuesday missing
     assert "2026-12-08" in live.missed(D(2026, 12, 9))  # Wednesday's run notices Tuesday

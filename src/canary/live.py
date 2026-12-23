@@ -34,6 +34,7 @@ T_DF = LIVE_DIR / "t_df.json"  # monthly t refit log (retrain job)
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))  # India time
 WAITS = (30, 120, 300)  # seconds before retry 1, 2 and 3 of a failed download
 MARKET = {"INR": "XBOM", "USD": "XNYS"}  # instrument currency -> its exchange calendar
+NSE_OPEN = dt.time(9, 15)  # India time; a forecast for a day must exist before this
 LIVE_START = locked_window()[1] + dt.timedelta(days=1)  # first live day: 2026-12-01
 COLS = ["as_of", "date", "method", "var_99", "es_975", "var_975", "loss", "breach"]  # scores.csv columns
 
@@ -131,6 +132,13 @@ def score(loss: pd.Series, days: pd.Index) -> pd.DataFrame:  # every sealed fore
     return pd.DataFrame(rows, columns=COLS)  # empty with the right columns if nothing to score
 
 
+def in_time(day: dt.date, now: dt.datetime) -> bool:  # can a forecast made now still come before its outcome?
+    target = day + dt.timedelta(days=1)  # the day after the data
+    while target.weekday() >= 5 or not (is_open("XBOM", target) or is_open("XNYS", target)):  # weekend or both shut
+        target += dt.timedelta(days=1)  # one day on
+    return now < dt.datetime.combine(target, NSE_OPEN, IST)  # before trading starts in India
+
+
 def missed(day: dt.date) -> str | None:  # self-check: was the previous trading day sealed?
     sealed = sorted(dt.date.fromisoformat(p.stem) for p in FORECASTS.glob("*.json"))  # days with a forecast
     prev = data_day(day)  # the weekday before `day`
@@ -180,13 +188,14 @@ def run(run_date: dt.date | None = None, catalog=None) -> dict:  # the whole dai
     if gap:  # a day without a forecast
         sent["missed"] = alerts.open_issue(gap, "Check the scheduler log (.local/daily.log or Actions).")  # alert
     path = FORECASTS / f"{day}.json"  # 5-6. today's sealed forecast
-    if not path.exists():  # sealed files are never rewritten
+    if not path.exists() and in_time(day, dt.datetime.now(IST)):  # never rewritten, never made after the market opens
         FORECASTS.mkdir(parents=True, exist_ok=True)  # make the folder
         path.write_text(json.dumps(forecast(day, returns, units, prices), indent=2) + "\n", encoding="utf-8")  # seal
-    latest = {"forecast": json.loads(path.read_text(encoding="utf-8")),  # newest forecast
+    newest = max(FORECASTS.glob("*.json"))  # a late run seals nothing, so this can be an older day
+    latest = {"forecast": json.loads(newest.read_text(encoding="utf-8")),  # newest forecast
               "scored_today": scores[scores["date"] == day].astype({"date": str, "as_of": str}).to_dict("records")}
     LATEST.write_text(json.dumps(latest, indent=2) + "\n", encoding="utf-8")  # for the dashboard
-    return {"as_of": str(day), "status": "ok", "sealed": path.name, "scored": len(scores), "alerts": sent}  # summary
+    return {"as_of": str(day), "status": "ok", "sealed": path.name if path.exists() else "none: too late", "scored": len(scores), "alerts": sent}  # summary
 
 
 def t_refit(catalog=None) -> dict:  # retrain job: record this month's M4/M6 t refit (monitoring only)
