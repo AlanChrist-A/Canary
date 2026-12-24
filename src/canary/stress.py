@@ -136,9 +136,11 @@ def write_md(o: dict) -> None:  # docs/results/crisis_replay.md
          "## Past crises on tonight's portfolio", "",
          "| Crisis | Days | Worst day (₹ cr) | x VaR | x ES | Days over VaR | Loss at the end (₹ cr) | Worst point (₹ cr, % fund) | M4 breaches at the time |",
          "|---|---|---|---|---|---|---|---|---|"]
+    # one table line per crisis
     L += [f"| {r['crisis']} | {r['days']} | {r['worst_day_loss'] / CR:.2f} on {r['worst_day']} | {r['worst_day_loss'] / var:.1f} | "
           f"{r['worst_day_loss'] / es:.1f} | {r['days_over_var']} | {r['end_loss'] / CR:.2f} | {r['worst_loss'] / CR:.2f} "
           f"({r['worst_loss'] / nav:.1%}) on {r['worst_on']} | {'-' if r['breaches_then'] is None else r['breaches_then']} |" for r in o["crises"]]
+    # how to read the table, then the chart
     L += ["", ("A negative loss is a gain. \"Days over VaR\" uses tonight's VaR; \"M4 breaches at the time\" uses the VaR that M4 "
           "forecast then, which had already risen as markets became wilder."), "", "![P&L paths](crisis_replay.png)", "",
           "## What this shows", "",
@@ -147,6 +149,7 @@ def write_md(o: dict) -> None:  # docs/results/crisis_replay.md
           f"- The deepest crisis ({deep['crisis']}) loses {deep['worst_loss'] / nav:.1%} of the fund over weeks. A 1-day VaR does not cover that.",
           "", "## Hypothetical shocks (instant, ₹ crore)", "",
           "| Shock | India stocks | US stocks | US 10-year | India bond | Total | % fund |", "|---|---|---|---|---|---|---|"]
+    # one table line per shock
     L += [f"| {n} | " + " | ".join(f"{x / CR:+.2f}" for x in p.values()) + f" | {p['Total'] / nav:+.1%} |" for n, p in o["shocks"].items()]
     gaps = [r["crisis"] for r in o["crises"] if r["no_data"]]  # crises without the India bond
     L += ["", "## Limits", "",

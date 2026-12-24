@@ -9,7 +9,7 @@ from pathlib import Path  # file paths
 import pandas as pd  # small tables
 import pytest  # test runner
 
-from canary import shock, site
+from canary import shock, site  # code under test
 from canary.config import ROOT  # the repo folder
 
 SITE = ROOT / "site"  # the public page
@@ -56,8 +56,9 @@ def test_a_missing_forecast_stops_the_export():  # a gap would move every later 
 
     class Fake:  # stands in for the Iceberg catalog
         def load_table(self, name):  # the locked table is empty here
+            # full forecasts, or nothing for the locked table
             self.rows = pd.concat([full, short]) if name == "gold.forecasts" else full.head(0)
-            return self
+            return self  # lets the calls be chained
 
         def scan(self):  # same object again
             return self

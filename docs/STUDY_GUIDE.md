@@ -9,6 +9,23 @@
 3. After each phase, open the files listed for it below. Read the summary at the top of each file first, then the line-by-line comments.
 4. Run that phase's command yourself and compare what you get with `docs/results/`.
 
+### Starting from zero
+**You need:** basic Python (functions, lists, dictionaries) and simple statistics (average, percentage). Everything else is explained in the comments or in section 2.
+
+Go from easy to hard. Read one row, run its test, then change one number and see which test fails. Undo the change before you go on.
+
+| Step | Read | You learn | Check yourself with |
+|---|---|---|---|
+| 1 | The [live page](https://canary.alanchrist.workers.dev), then `src/canary/killshot.py` | The whole idea in one small file | `uv run pytest tests/test_phase0.py` |
+| 2 | `src/canary/shock.py` | A small file of pure maths, with a copy in the browser | `uv run pytest tests/test_site.py` |
+| 3 | `src/canary/bond.py`, `src/canary/portfolio.py` | How holdings and prices become daily profit and loss | `uv run pytest tests/test_portfolio.py` |
+| 4 | `src/canary/bronze.py`, `src/canary/silver.py` | How raw downloads become clean tables | `uv run pytest tests/test_bronze.py tests/test_silver.py` |
+| 5 | `src/canary/risk/methods.py` | The seven methods, from simplest to hardest | `uv run pytest tests/test_risk.py` |
+| 6 | `src/canary/backtest/stats.py`, then `walk.py` | How to test a forecast fairly | `uv run pytest tests/test_backtest.py` |
+| 7 | `src/canary/live.py`, `scripts/daily.ps1` | How a forecast is sealed every day | `uv run pytest tests/test_live.py` |
+| 8 | `site/index.html`, `style.css`, `tools.js`, `app.js`, `motion.js`, in that order | How the page draws the results | `uv run python -m http.server 8000 --directory site` |
+| 9 | `src/canary/vol.py`, `bench.py`, `stress.py` | Machine learning, Spark and crisis replay | `uv run pytest tests/test_vol.py tests/test_bench.py tests/test_stress.py` |
+
 ## 2. Key ideas in one line each
 | Idea | Meaning |
 |---|---|
@@ -304,6 +321,7 @@
 | `site/app.js` | Draws the record, the methods, the crisis chart and the sliders | SVG charts by hand |
 | `site/motion.js` | The scroll story, the "draw your own line" game, the moving borders | One scroll listener that drives everything |
 | `site/tools.js` | Small helpers both files share | Money and date formats in one place |
+| `site/_headers`, `cloudflare/wrangler.jsonc` | Security rules for the page, and which folder is published | What a visitor's browser may load |
 | `site/shock.js` | The slider formula, a copy of `shock.py` | How little maths runs live |
 | `tests/test_site.py` | Page numbers equal the reports; both shock formulas agree; no price is published | Testing a page without a browser |
 | `docs/adr/0022-dashboard-on-cloudflare.md` | Why a static page replaced Streamlit | The trade-offs |
@@ -335,6 +353,7 @@
 - Do the tests cover the rule this file protects?
 
 ## 5. How to change things safely
-- Settings live in `config/*.toml` and are marked `CHANGE ME`.
-- To add a risk method, add one file in `src/canary/risk/` that follows the shared interface. The backtest picks it up without other changes.
+- Settings live in `config/universe.toml`. Never change `config/locked.toml`: it holds the dates of the locked window.
+- To add a risk method, write one function in `src/canary/risk/methods.py` with the inputs `(as_of, positions, history)`, and add it to `METHODS` at the bottom of that file. The seven there now are frozen, because the published results depend on them. A new method can only be judged on 2013-2024: the locked window has been used.
+- `__init__.py` files are nearly empty. They only tell Python that a folder is a package.
 - To add a data source, add a fetch and a parse function in `src/canary/bronze.py`, one line in `SOURCES`, and its keys in `config/universe.toml`.

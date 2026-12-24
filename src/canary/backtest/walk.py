@@ -112,7 +112,9 @@ def save(fc: pd.DataFrame, tab: pd.DataFrame, catalog=None) -> None:  # Iceberg 
     mlflow = mlflow_experiment("phase6-backtest")  # local MLflow store
     for name, r in tab.iterrows():  # one MLflow run per method
         with mlflow.start_run(run_name=f"{name} {START}..{END}"):  # settings + scores
+            # which method, which dates, and whether it passed
             mlflow.log_params({"method": name, "start": str(START), "end": str(END), "gate": bool(r["gate"])})
+            # its scores
             mlflow.log_metrics({k: float(r[k]) for k in ("breaches", "p_pof", "p_ind", "p_cc", "z2", "fz0")})
 
 

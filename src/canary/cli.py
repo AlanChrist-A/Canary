@@ -182,6 +182,7 @@ def _compose(*args: str) -> None:  # run docker compose on Canary's own file
 
     from canary.config import ROOT  # the repo folder
 
+    # run docker compose on our own file, and pass its exit code on
     raise typer.Exit(subprocess.run(["docker", "compose", "-f", str(ROOT / "docker" / "compose.yaml"), *args], check=False).returncode)
 
 

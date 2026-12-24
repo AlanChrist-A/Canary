@@ -4,12 +4,12 @@
 #   docker compose -f docker/compose.yaml build spark    build the image `canary bench` uses
 name: canary  # keeps these containers apart from other projects
 
-services:
-  airflow:
+services:  # the containers
+  airflow:  # runs the heavy jobs on a schedule
     image: apache/airflow:3.4.0-python3.12  # pinned
     # installs Canary into the container, then runs the web page, scheduler and worker in one process group
     command: ["bash", "-c", "pip install -q -e /opt/canary && exec airflow standalone"]
-    environment:
+    environment:  # settings Airflow reads at start
       AIRFLOW__CORE__DAGS_FOLDER: /opt/canary/airflow/dags  # our DAGs
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"  # no demo DAGs
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"  # no login: safe only because the port below is local
@@ -18,7 +18,7 @@ services:
     volumes: ["..:/opt/canary"]  # the repo: code in, results out
     mem_limit: 3g  # cannot starve other containers
 
-  spark:
+  spark:  # only used by the Q3 benchmark
     profiles: [bench]  # never started by `canary up`; `canary bench` runs the image itself
     build: { context: ., dockerfile: spark.Dockerfile }  # Spark 4.1.4 + NumPy, PyArrow, pandas
     image: canary-spark:4.1.4  # the name bench.py expects

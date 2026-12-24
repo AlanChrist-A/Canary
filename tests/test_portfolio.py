@@ -7,6 +7,7 @@ import pytest  # test runner
 
 from canary import bond, portfolio  # code under test
 
+# five trading days across a month end
 D = [dt.date(2024, 1, 2), dt.date(2024, 1, 3), dt.date(2024, 1, 4), dt.date(2024, 2, 1), dt.date(2024, 2, 2)]
 
 
@@ -22,7 +23,9 @@ def test_duration_and_convexity_match_bumps():  # formulas agree with re-pricing
     y, h = 4.0, 0.01  # 4% yield, bump by 0.01%
     p0, up, dn = bond.price(y, y, 10), bond.price(y + h, y, 10), bond.price(y - h, y, 10)  # three prices
     assert p0 == pytest.approx(100)  # coupon = yield -> par
+    # the formula equals the slope between the two bumps
     assert bond.modified_duration(y, y, 10) == pytest.approx((dn - up) / (2 * p0 * h / 100), rel=1e-4)
+    # the formula equals the curve between them
     assert bond.convexity(y, y, 10) == pytest.approx((up + dn - 2 * p0) / (p0 * (h / 100) ** 2), rel=1e-3)
 
 

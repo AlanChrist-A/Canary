@@ -17,8 +17,8 @@ dependencies = [
     "yfinance>=0.2.50",              # Yahoo prices: cross-check source (and kill-shot stand-in)
     "pyiceberg[sql-sqlite,pyarrow]>=0.12.0",  # Iceberg tables; local SQLite catalog for now
     "duckdb>=1.4",                   # fast SQL engine that can read Iceberg
-    "great-expectations>=1.5",
-    "openpyxl>=3.1.5",
+    "great-expectations>=1.5",  # data quality checks that stop the pipeline on bad data
+    "openpyxl>=3.1.5",  # reads .xlsx files
     "mlflow>=3.1",                   # logs every risk run (settings + numbers) to a local store
     "exchange-calendars>=4.13.4",    # official NSE/BSE and NYSE holiday calendars (daily late-source check)
     "arch>=9.0.0",                   # GARCH(1,1) volatility model (Q2 baseline)
@@ -26,24 +26,24 @@ dependencies = [
     "psutil>=7.0",                   # peak RAM of a process tree (Q3 benchmark)
 ]
 
-[project.scripts]
+[project.scripts]  # commands the package installs
 canary = "canary.cli:app"            # typing `canary` runs the Typer app in cli.py
 
-[dependency-groups]
-dev = [
+[dependency-groups]  # packages needed only while developing
+dev = [  # installed by `uv sync`
     "pytest>=8.3",                   # runs the tests
     "ruff>=0.8",                     # checks code style
 ]
 
-[build-system]
+[build-system]  # how the package is built
 requires = ["hatchling"]             # the tool that packages our code
 build-backend = "hatchling.build"    # tells Python to use it
 
-[tool.hatch.build.targets.wheel]
+[tool.hatch.build.targets.wheel]  # what goes into the built package
 packages = ["src/canary"]            # our code lives in src/canary
 
-[tool.pytest.ini_options]
+[tool.pytest.ini_options]  # test settings
 testpaths = ["tests"]                # where pytest looks for tests
 
-[tool.ruff]
+[tool.ruff]  # style check settings
 line-length = 120                    # long enough for our end-of-line comments

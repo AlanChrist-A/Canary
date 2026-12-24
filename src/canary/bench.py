@@ -295,8 +295,11 @@ def write_md(rows: list[dict], hw: dict, tuning: dict | None, path: Path = OUT_M
     L = ["# Q3 result: at what scale does Spark beat NumPy or DuckDB on this laptop?", "",
          "Rules: `docs/results/questions.md` section 3. Choices: `docs/adr/0020-q3-benchmark.md`.", "",
          "## Hardware", "", "| Item | Value |", "|---|---|"] + [f"| {a} | {b} |" for a, b in hw.items()]
+    # the answer table: heading
     L += ["", "## Answer", "", "| Assets | Smallest scenario count where Spark beats both |", "|---|---|"]
+    # one line per number of assets
     L += [f"| {k} | {f'{answer(rows, k):,}' if answer(rows, k) else 'never on this hardware'} |" for k in SIZES]
+    # the chart, then the heading of the full table
     L += ["", "![crossover](q3_crossover.png)", "", "## Every cell", "",
           "| Engine | Assets | Scenarios | Status | Median s | Fastest-slowest s | Peak MB | VaR 99 (INR) | Gap to NumPy | Within 2% | Other CPU load before / after |",
           "|---|---|---|---|---|---|---|---|---|---|---|"]
@@ -355,12 +358,14 @@ def report() -> str:  # check, chart, write the report
     b, a = tuning  # before and after
     text = [f"Cell: Spark, {b['k']} assets, {b['n']:,} scenarios, median of 5 runs.", "",
             "| Version | Median s | Runs (s) | Peak MB | VaR 99 | ES 97.5 |", "|---|---|---|---|---|---|"]
+    # one line before the fix and one after
     text += [f"| {'after (cache)' if r['tuned'] else 'before'} | {r['median_s']:.2f} | {', '.join(f'{t:.1f}' for t in r['times_s'])} | "
              f"{r['peak_mb']} | {r['var99']:,.0f} | {r['es975']:,.0f} |" for r in (b, a)]
     write_md(rows, hw, {"text": text + ["", TUNING_NOTE]})  # the report
     return OUT_MD.read_text(encoding="utf-8")  # show it
 
 
+# printed under the table
 READING_NOTE = """- **For the real fund (12 assets), Spark never won.** NumPy was faster at every size. The closest was 10 million scenarios: 8.77 s against 9.48 s.
 - **At 100 assets Spark won on speed.** At 1 million scenarios it took 5.19 s against NumPy's 8.34 s. DuckDB had already run out of memory.
 - **At 1,000 assets Spark won because the others ran out of memory.** At 100,000 scenarios, the last size NumPy finished, the two were level (12.54 s and 12.74 s).
@@ -369,6 +374,7 @@ READING_NOTE = """- **For the real fund (12 assets), Spark never won.** NumPy wa
 - **The last Spark cell (1,000 assets, 10 million) is noisy.** Other programs were using 65% of the CPU just before it and 94% just after, so read its time as rough. It does not affect the answer, because Spark already won at 1 million."""
 
 
+# what was slow, and the fix
 TUNING_NOTE = """**What the Spark UI showed (before):** every run is two jobs, `approxQuantile` for the two cut-offs and `filter + avg` for ES. Both jobs scan all 1,000,000 scenario ids again (stage input = 1,000,000 records each, about 40 s of executor time each), because a Spark DataFrame is only a recipe: the second action re-draws and revalues every scenario from scratch. **Fix:** `cache()` the loss column after it is first computed, so the ES pass reads memory instead of re-running NumPy in 8 Python workers. Same seed, so VaR and ES are identical before and after."""
 
 

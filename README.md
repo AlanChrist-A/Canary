@@ -62,6 +62,10 @@ Other commands: `canary stress` (Crisis Replay), `canary daily` (the live run), 
 
 **Docker is optional.** `canary up` starts Airflow at http://localhost:8085 (allow about 10 minutes, since it installs packages first), and `canary down` stops it. For the Spark part of Q3, build the image once: `docker compose -f docker/compose.yaml build spark`.
 
+## Learn from it
+
+The code is commented line by line in simple words. If you are a student, start with [Starting from zero](docs/STUDY_GUIDE.md#starting-from-zero): nine steps from the easiest file to the hardest, each with a test to run. Every choice has a short note in [docs/adr](docs/adr).
+
 ## Known limitations
 
 - **The live record is short.** It runs on a laptop until the tables move to Cloudflare R2, so a day is missed when the laptop is off or asleep until the market opens. A missed day is never filled in later.
