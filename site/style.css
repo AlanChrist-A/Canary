@@ -58,7 +58,7 @@ nav a[aria-current] path, nav a:focus-visible path { stroke-dashoffset: 0; }
 
 /* first screen */
 .hero { min-height: 100svh; padding: var(--bar) 0 0; display: flex; flex-direction: column; justify-content: flex-end; isolation: isolate; overflow: clip; background: rgb(7 8 13 / .15); }
-h1 { display: flex; justify-content: center; font-size: min(27.5vw, 62svh); line-height: .8; font-stretch: 72%; letter-spacing: -.02em; text-transform: uppercase; user-select: none; contain: layout; }
+h1 { display: flex; justify-content: center; margin-top: .2em; font-size: min(27.5vw, 56svh); line-height: .68; font-stretch: 72%; letter-spacing: -.02em; text-transform: uppercase; user-select: none; contain: layout; } /* the gap above leaves room for letters that stretch under the mouse */
 h1 span { transform-origin: 50% 92%; animation: rise 900ms var(--out) backwards; }
 h1 span:nth-child(2) { animation-delay: 60ms; } h1 span:nth-child(3) { animation-delay: 105ms; } h1 span:nth-child(4) { animation-delay: 165ms; } h1 span:nth-child(5) { animation-delay: 210ms; } h1 span:nth-child(6) { animation-delay: 270ms; }
 @keyframes rise { from { transform: scaleY(.25); opacity: 0; } } /* like bars growing on a chart */
@@ -237,7 +237,7 @@ footer { border-top: 1px solid var(--line-d); padding-top: 1.25rem; color: var(-
 @media (max-width: 40rem) { /* phone */
   .wrap, .opening, .steps-col { width: calc(100% - 2rem); }
   .photo { background-image: url(img/market-phone.webp); }
-  h1 { font-size: 29vw; font-stretch: 66%; margin-top: 1.25rem; }
+  h1 { font-size: 29vw; font-stretch: 66%; }
   .entry-line { font-size: 1.1875rem; }
   .years .days, .years thead th:nth-child(3) { display: none; } /* the least useful column goes first */
   .years .n { width: 3.6rem; } .years tbody th { width: 2.9rem; } .years thead th { font-size: .875rem; } .years thead .n { padding-left: .4rem; }
