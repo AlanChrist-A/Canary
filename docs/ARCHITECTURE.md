@@ -235,7 +235,7 @@ The same M6 simulation runs in NumPy, DuckDB and PySpark (local Docker) at incre
 
 ## 8. Dashboard (static page)
 
-**One page, in this order:** latest forecast, the record (every scored day against its limit), method contest (Q1), Crisis Replay, stress sliders, ML vs GARCH (Q2), Spark benchmark (Q3), known limits.
+**One page, in this order:** latest forecast, the scroll story, the game (draw your own limit), the record (every scored day against its limit), method contest (Q1), Crisis Replay, stress sliders, ML vs GARCH (Q2), Spark benchmark (Q3), known limits.
 
 **Stress sliders [Decided]:** Nifty move, S&P move, USD/INR move, US yield move in basis points, India G-Sec move → instant P&L in ₹ on today's positions. These use only position values and sensitivities, so no raw price history is published.
 

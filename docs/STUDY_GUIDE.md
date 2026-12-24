@@ -301,7 +301,9 @@
 |---|---|---|
 | `src/canary/site.py` | `canary site` writes the page's data from stored results | How 4 tables become one small file |
 | `site/index.html`, `site/style.css` | The text and the look of the page | A page with no framework |
-| `site/app.js` | Draws the record, the crisis chart and the sliders | SVG charts by hand |
+| `site/app.js` | Draws the record, the methods, the crisis chart and the sliders | SVG charts by hand |
+| `site/motion.js` | The scroll story, the "draw your own line" game, the moving borders | One scroll listener that drives everything |
+| `site/tools.js` | Small helpers both files share | Money and date formats in one place |
 | `site/shock.js` | The slider formula, a copy of `shock.py` | How little maths runs live |
 | `tests/test_site.py` | Page numbers equal the reports; both shock formulas agree; no price is published | Testing a page without a browser |
 | `docs/adr/0022-dashboard-on-cloudflare.md` | Why a static page replaced Streamlit | The trade-offs |
@@ -314,6 +316,8 @@
 - **Draw the data, not a summary of it.** 3,607 lines show the clusters in 2015, 2018 and 2020 that a single "35 breaks" hides.
 - **Publish sensitivities, not prices.** The sliders need only position values, betas and duration, so no licensed data leaves the laptop.
 - **Show stale data as stale.** The page gives the forecast's date, and says so when runs were missed.
+- **Let people try it.** Guessing a limit and watching a real year break it explains Value at Risk faster than a definition.
+- **Measure before you speed up.** One guess made the dots slower. A profile showed the real cost, and fixing that gave a steady 60 frames a second.
 
 ### Phase 13 (release)
 | File | What it does | Read it for |

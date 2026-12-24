@@ -70,8 +70,8 @@ def test_a_missing_forecast_stops_the_export():  # a gap would move every later 
 
 
 def test_every_file_the_page_uses_exists():  # a wrong name would break only the public site
-    text = "".join((SITE / f).read_text(encoding="utf-8") for f in ("index.html", "app.js", "style.css"))  # the page's code
-    names = set(re.findall(r"[\"(](?:\./)?((?:results/|fonts/)?[\w-]+\.(?:js|css|svg|woff2|json))[\")]", text)) - {"latest.json"}  # that one is on GitHub
+    text = "".join((SITE / f).read_text(encoding="utf-8") for f in ("index.html", "app.js", "motion.js", "style.css"))  # the page's code
+    names = set(re.findall(r"[\"(](?:\./)?((?:results/|fonts/|img/)?[\w-]+\.(?:js|css|svg|woff2|webp|json))[\")]", text)) - {"latest.json"}  # that one is on GitHub
     assert len(names) > 6 and not [n for n in names if not (SITE / n).exists()]  # all there
 
 

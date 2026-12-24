@@ -6,85 +6,125 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Canary: tomorrow's loss limit, written down first</title>
   <meta name="description" content="A paper fund's daily loss forecast, saved publicly before the outcome is known and marked against 3,607 real trading days.">
-  <meta name="theme-color" content="#0f4a35">
+  <meta name="theme-color" content="#07080d">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="fonts/libre-franklin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="img/market.webp" as="image" media="(min-width: 40.01rem)" fetchpriority="high">
+  <link rel="preload" href="img/market-phone.webp" as="image" media="(max-width: 40rem)" fetchpriority="high">
   <link rel="preload" href="results/days.json" as="fetch" crossorigin>
   <link rel="preload" href="results/stress.json" as="fetch" crossorigin>
   <link rel="modulepreload" href="shock.js">
+  <link rel="modulepreload" href="tools.js">
+  <link rel="modulepreload" href="motion.js">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
-<a class="skip" href="#book">Skip to the record</a>
+<a class="skip" href="#how">Skip to the story</a>
+<div class="photo" id="photo" aria-hidden="true"></div>
 
-<header class="cover">
-  <div class="wrap">
-    <div class="topline">
-      <a class="name" href="#top" id="top">Canary</a>
-      <nav aria-label="On this page">
-        <a href="#book">Record</a><a href="#methods">Methods</a><a href="#crises">Crises</a><a href="#shocks">Shocks</a><a href="#failed">What failed</a><a href="#check">Limits</a>
-      </nav>
-    </div>
-    <div class="opening">
-      <div>
-        <h1>How much could this fund lose tomorrow? Canary commits to a number first.</h1>
-        <p>It watches a paper fund of Indian and US assets that began in 2011 with ₹100 crore. Each forecast is saved on GitHub before the result is known, then marked against what happened.</p>
-      </div>
-      <div class="entry" id="entry" aria-live="polite">
-        <p class="entry-line">Loading the latest forecast…</p>
-      </div>
-    </div>
-  </div>
+<header class="bar">
+  <a class="name" href="#top">Canary</a>
+  <nav aria-label="On this page" id="nav">
+    <a href="#how">How it works</a><a href="#play">Play</a><a href="#book">Record</a><a href="#methods">Methods</a><a href="#crises">Crises</a><a href="#shocks">Shocks</a><a href="#check">Limits</a>
+  </nav>
 </header>
 
-<main>
-  <section id="book" class="wrap book-section">
-    <div class="book-intro">
-      <h2>The record, one line per trading day</h2>
-      <p>Each line hangs down by that day's loss. The dashed rule is the limit forecast from the day before. A red line broke through it, and we call that a break. If the 99% limit is right, a break comes on about 1 day in 100.</p>
+<main id="top">
+  <section class="hero">
+    <h1 id="word" aria-label="Canary"><span aria-hidden="true">C</span><span aria-hidden="true">a</span><span aria-hidden="true">n</span><span aria-hidden="true">a</span><span aria-hidden="true">r</span><span aria-hidden="true">y</span></h1>
+    <div class="opening">
+      <div>
+        <p class="ask">How much could this fund lose tomorrow?</p>
+        <p>Canary writes the number down in public before the day begins. Then it checks whether it was right.</p>
+        <p class="go"><a class="btn solid" href="#play">Try it yourself</a><a class="btn" href="#how">See how it works</a></p>
+      </div>
+      <div class="entry" id="entry" aria-live="polite"><p class="entry-line">Loading the latest forecast…</p></div>
     </div>
-    <div class="book">
-      <div class="book-head">
-        <fieldset class="switch" id="switch"><legend>Limit set by</legend></fieldset>
-        <div class="reader">
-          <p id="readout" aria-live="polite">Point at any day to read it.</p>
-          <div class="steps">
-            <button type="button" id="prev">Previous break</button>
-            <button type="button" id="next">Next break</button>
-          </div>
+    <div class="tape" aria-hidden="true"><div id="tape"></div></div>
+  </section>
+
+  <section id="how" class="story" aria-label="How Canary works">
+    <div class="stage"><canvas id="stage" role="img" aria-label="3,607 dots, one for each trading day. They sort into a timeline, a limit line is drawn, and the days that broke it turn red."></canvas></div>
+    <div class="steps-col">
+      <div class="step"><div><h2>Meet the fund</h2><p>It started in 2011 with ₹100 crore of pretend money, spread across Indian and American shares and government bonds.</p></div></div>
+      <div class="step"><div><h2>Every day it moves</h2><p>Now each dot is one real trading day. Dots above the line made money. Dots below it lost money.</p></div></div>
+      <div class="step"><div><h2>Canary draws a line</h2><p>The evening before each day, it says: tomorrow should not be worse than this. The line drops when markets get rough. Banks call it Value at Risk.</p></div></div>
+      <div class="step"><div><h2>Some days break it</h2><p id="step-broke">A few days still go through the line. Those are the red dots.</p></div></div>
+      <div class="step"><div><h2>The danger is at the edge</h2><p>Stack the days up and most sit safely in the middle. The few past the yellow line are what a fund has to be ready for.</p></div></div>
+    </div>
+  </section>
+
+  <section id="play" class="play" data-edge>
+    <div class="wrap">
+      <h2>Your turn. Where would you draw the line?</h2>
+      <p class="lead">You run the fund. Pick the most you think it could lose in one day, then watch a real year happen. Too low and it breaks. Too high and you lock away money you did not need to.</p>
+      <div class="game">
+        <div class="board">
+          <canvas id="game" role="img" aria-labelledby="verdict"></canvas>
+        </div>
+        <div class="controls">
+          <fieldset class="switch" id="game-years"><legend>Pick a year</legend></fieldset>
+          <div class="guess"><label for="guess">Your line</label><output id="guess-out" for="guess"></output><input type="range" id="guess" min="0.5" max="14" step="0.1" value="3"></div>
+          <button type="button" class="btn solid" id="run">Run the year</button>
+          <dl class="score">
+            <div><dt>You broke</dt><dd id="you-broke">0</dd></div>
+            <div><dt>Canary broke</dt><dd id="canary-broke">0</dd></div>
+            <div><dt>Good is about</dt><dd id="good-broke">3</dd></div>
+          </dl>
+          <p id="verdict" aria-live="polite">Drag the line on the chart, or use the slider.</p>
         </div>
       </div>
-      <table class="years">
-        <thead><tr><th scope="col">Year</th><th scope="col" class="strip-h">January to December</th><th scope="col" class="n">Days</th><th scope="col" class="n">Breaks</th><th scope="col" class="n">Expected</th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
-      <p class="book-foot" id="live">Checking the live record…</p>
     </div>
   </section>
 
-  <section id="methods" class="wrap split">
-    <div>
-      <h2>Seven ways to set the limit, two that held up</h2>
-      <p>The tests and pass rules were written before any result existed. They check three things: how often the limit broke, whether the breaks came in clusters, and how bad they were.</p>
-      <p>The last two years were locked away while the methods were built, then opened once. EWMA with fat tails was the pick from the first period, and it passed again. Monte Carlo with fat tails passed both too, and the difference between them is too small to call.</p>
-    </div>
-    <table class="results" id="results">
-      <thead>
-        <tr><th scope="col" rowspan="2">Method</th><th scope="colgroup" colspan="2">2013 to 2024</th><th scope="colgroup" colspan="2">2025 to Nov 2026, locked</th></tr>
-        <tr><th scope="col" class="n">Breaks, 31 expected</th><th scope="col">Tests</th><th scope="col" class="n">Breaks, 5 expected</th><th scope="col">Tests</th></tr>
-      </thead>
-      <tbody></tbody>
-    </table>
-  </section>
-
-  <section id="crises" class="crises">
+  <section id="book" class="paper" data-edge>
     <div class="wrap">
-      <h2>Five past crises, replayed on today's holdings</h2>
-      <p class="lead">The limit covers one day. A crisis runs for weeks. Pick one to see how far today's fund would have fallen.</p>
+      <h2>Every day since 2013, marked</h2>
+      <p class="lead">Each thin line hangs down by that day's loss. The dashed line is the limit from the evening before. Red means the loss broke through. A good 99% limit should break on about 1 day in 100.</p>
+      <div class="book">
+        <div class="book-head">
+          <fieldset class="switch" id="switch"><legend>Who sets the limit</legend></fieldset>
+          <div class="reader">
+            <p id="readout" aria-live="polite">Point at any day to read it.</p>
+            <div class="steps">
+              <button type="button" class="btn" id="prev">Previous break</button>
+              <button type="button" class="btn" id="next">Next break</button>
+            </div>
+          </div>
+        </div>
+        <table class="years">
+          <thead><tr><th scope="col">Year</th><th scope="col" class="strip-h">January to December</th><th scope="col" class="n">Days</th><th scope="col" class="n">Breaks</th><th scope="col" class="n">Expected</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p class="book-foot" id="live">Checking the live record…</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="methods" class="paper methods">
+    <div class="wrap">
+      <h2>Seven ways to draw the line. Two held up.</h2>
+      <p class="lead">Each method sat the same two exams, and the pass rules were written before any result existed. The final exam used two years that stayed locked until every method was finished.</p>
+      <fieldset class="switch" id="exam"><legend>Show the results of</legend></fieldset>
+      <table class="results" id="results">
+        <thead><tr><th scope="col">Method</th><th scope="col">Times the line broke</th><th scope="col">Exam</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="note" id="exam-note"></p>
+      <p class="note">Canary uses EWMA with fat tails, the pick from the first exam. Monte Carlo with fat tails passed both too, and the difference between them is too small to call. The exams check how often the line broke, whether the breaks came in clusters, and how bad they were.</p>
+    </div>
+  </section>
+
+  <section id="crises" class="dark" data-edge>
+    <div class="wrap">
+      <h2>What if 2008 happened again?</h2>
+      <p class="lead">The line covers one day. A crisis runs for weeks. Pick one and watch what it would do to today's fund.</p>
       <div class="crisis-grid">
         <fieldset class="crisis-list" id="crisis-list"><legend class="vh">Crisis</legend></fieldset>
         <figure>
+          <div class="crisis-now"><p id="crisis-value"></p><button type="button" class="btn" id="replay">Play again</button></div>
           <svg id="crisis-chart" role="img" aria-labelledby="crisis-text"></svg>
           <figcaption id="crisis-text"></figcaption>
         </figure>
@@ -93,61 +133,67 @@
     </div>
   </section>
 
-  <section id="shocks" class="shocks">
+  <section id="shocks" class="paper shocks" data-edge>
     <div class="wrap">
-      <h2>Move the markets yourself</h2>
-      <p class="lead">Drag a slider to see what the move would do to the fund at once. This is an estimate from the size of each holding and how sensitive it is.</p>
+      <h2>Now break it yourself</h2>
+      <p class="lead">Each square is 1% of the fund. Move the markets and see which squares you lose.</p>
       <div class="presets" id="presets" aria-label="Ready-made shocks" role="group"></div>
       <div class="shock-grid">
         <div class="sliders" id="sliders"></div>
-        <div class="result" aria-live="polite">
-          <p class="total"><output id="total">₹0 crore</output></p>
+        <div class="result">
+          <p class="total" aria-live="polite"><output id="total">₹0 crore</output></p>
           <p id="times"></p>
-          <table class="blocks"><caption class="vh">Gain or loss by type of holding, in crore rupees</caption><tbody id="blocks"></tbody></table>
+          <div class="tiles" id="tiles"></div>
         </div>
       </div>
+      <p class="note">This is an estimate from the size of each holding and how sensitive it is to the market.</p>
     </div>
   </section>
 
-  <section id="failed" class="wrap failed">
-    <h2>What did not work</h2>
-    <div class="ml">
-      <div>
-        <h3>Machine learning made the forecast worse</h3>
-        <p>LightGBM forecast how wild the next day would be, and its limit broke 156 times. GARCH, a standard formula, broke 32 times. The target was 31. Its limits were too low because it was scaled on the same days it had learned from.</p>
+  <section id="failed" class="paper failed">
+    <div class="wrap">
+      <h2>What did not work</h2>
+      <div class="ml">
+        <div>
+          <h3>Machine learning made it worse</h3>
+          <p>LightGBM guessed how wild the next day would be, and its line broke 156 times. GARCH, a standard formula, broke 32 times. The target was 31. Its lines were too low because it was scaled on the same days it had learned from.</p>
+        </div>
+        <div class="ticks" id="ticks"></div>
       </div>
-      <div class="ticks" id="ticks"></div>
+      <h3>Spark never paid off for this fund</h3>
+      <p>Spark is built for large data. With the fund's 12 holdings, plain NumPy was faster at every size up to 10 million scenarios. Spark won only with 100 or more assets and at least 1 million scenarios. <a href="https://github.com/AlanChrist-A/Canary/blob/main/docs/results/q3_benchmark.md">See every timing</a>.</p>
     </div>
-    <h3>Spark never paid off for this fund</h3>
-    <p>Spark is built for large data. With the fund's 12 holdings, plain NumPy was faster at every size up to 10 million scenarios. Spark won only with 100 or more assets and at least 1 million scenarios. <a href="https://github.com/AlanChrist-A/Canary/blob/main/docs/results/q3_benchmark.md">See every timing</a>.</p>
   </section>
 
-  <section id="check" class="wrap split check">
-    <div>
-      <h2>Known limits</h2>
-      <ul>
-        <li>The live record is short. It runs on a laptop, and a day the laptop misses stays blank.</li>
-        <li>The locked window had 497 days, enough for about 5 breaks. That can catch a bad method but cannot prove a good one.</li>
-        <li>Prices come from Yahoo, because NSE blocks scripts.</li>
-        <li>The fund held cash in place of the Indian bond until May 2020.</li>
-      </ul>
-    </div>
-    <div>
-      <h2>Check the work</h2>
-      <ul class="links">
-        <li><a href="https://github.com/AlanChrist-A/Canary/commits/main/docs/results/live/forecasts">When each forecast was saved</a></li>
-        <li><a href="https://github.com/AlanChrist-A/Canary/blob/main/docs/results/questions.md">The questions and pass rules</a></li>
-        <li><a href="https://github.com/AlanChrist-A/Canary/blob/main/docs/results/locked_verdict.md">The locked-window verdict</a></li>
-        <li><a href="https://github.com/AlanChrist-A/Canary/blob/main/docs/results/crisis_replay.md">The crisis tables</a></li>
-        <li><a href="https://github.com/AlanChrist-A/Canary">All the code</a></li>
-      </ul>
+  <section id="check" class="dark check" data-edge>
+    <div class="wrap">
+      <h2>Do not take our word for it</h2>
+      <div class="split">
+        <div>
+          <h3>Known limits</h3>
+          <ul>
+            <li>The live record is short. It runs on a laptop, and a day the laptop misses stays blank.</li>
+            <li>The locked window had 497 days, enough for about 5 breaks. That can catch a bad method but cannot prove a good one.</li>
+            <li>Prices come from Yahoo, because NSE blocks scripts.</li>
+            <li>The fund held cash in place of the Indian bond until May 2020.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Check the work</h3>
+          <ul class="links">
+            <li><a href="https://github.com/AlanChrist-A/Canary/commits/main/docs/results/live/forecasts">When each forecast was saved</a></li>
+            <li><a href="https://github.com/AlanChrist-A/Canary/blob/main/docs/results/questions.md">The questions and pass rules</a></li>
+            <li><a href="https://github.com/AlanChrist-A/Canary/blob/main/docs/results/locked_verdict.md">The locked-window verdict</a></li>
+            <li><a href="https://github.com/AlanChrist-A/Canary/blob/main/docs/results/crisis_replay.md">The crisis tables</a></li>
+            <li><a href="https://github.com/AlanChrist-A/Canary">All the code</a></li>
+          </ul>
+        </div>
+      </div>
+      <p class="end" id="end">The next number is already written down.</p>
+      <footer><p>Canary is an educational project with a paper fund. It is not investment advice. Built by AlanChrist-A. Background photo from Unsplash.</p></footer>
     </div>
   </section>
 </main>
-
-<footer class="cover foot">
-  <div class="wrap"><p>Canary is an educational project with a paper fund. It is not investment advice. Built by AlanChrist-A.</p></div>
-</footer>
 <noscript><p class="wrap">The charts need JavaScript. The same results are on <a href="https://github.com/AlanChrist-A/Canary/tree/main/docs/results">GitHub</a>.</p></noscript>
 </body>
 </html>

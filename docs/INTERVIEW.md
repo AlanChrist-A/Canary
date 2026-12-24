@@ -51,7 +51,7 @@ Short answers to say out loud. Every number comes from `docs/results/`.
 ## Two-minute demo script
 | Time | Show | Say |
 |---|---|---|
-| 0:00 | Dashboard, top of the page | "This fund could lose about this much tomorrow. The number was committed before the market opened." |
+| 0:00 | Dashboard, top of the page, then scroll the story | "This fund could lose about this much tomorrow. The number was committed before the market opened." |
 | 0:20 | GitHub history of `docs/results/live/forecasts/` | "Git shows when each forecast was made, so I cannot edit it later." |
 | 0:40 | Q1 page | "Seven methods, rules fixed in advance. Only two passed." |
 | 1:00 | Final verdict page | "I opened this window once. The winner held: 6 breaches, 5 expected." |

@@ -2,22 +2,26 @@
 
 The look of `site/`. Product facts are in [PRODUCT.md](PRODUCT.md).
 
-**Idea:** a green account book. The page's main object is the record itself: one hanging line per trading day, one ruled row per year. It refuses the usual dashboard of number cards.
+**Idea:** a market screen at night, told as a story. "Canary" is only the project's name, so the page uses finance pictures and never a bird. It is written for a visitor who has never heard of Value at Risk.
 
-**First screen:** the question the fund answers, beside the latest forecast written as a sentence. The top of the record is visible below it.
+**First screen:** the name as large as the screen allows, over a dark photo of a trading chart, then the question the fund answers and the latest forecast as a sentence.
 
-**Signature:** a loss that breaks the limit is drawn in red and to scale, so in a bad month it runs down through the rows below. Changing the method redraws the same days against another limit.
+**Signature:** 3,607 dots, one per trading day. As you scroll, the same dots become the fund, then its history, then a pile with the dangerous days at the edge.
 
 | Token | Value | Use |
 |---|---|---|
-| cover | `#0f4a35` | Header, footer, the selected option, gains |
-| page, leaf | `#f6faf7`, `#e6f0ea` | Background, tinted band |
-| rule, mark | `#c3d6cb`, `#6f9583` | Ruled lines, ordinary days |
-| ink, ink-2 | `#14241c`, `#47594f` | Text, secondary text |
-| red | `#c0261a` | Only a broken limit, a failed test or a loss |
+| night | `#07080d` | Dark sections, header, words on light |
+| page | `#eef1f5` | Light sections |
+| limit yellow | `#ffd84a` | The limit, the game, the main button |
+| gain | `#4fd991` on dark, darker on light | Money made, a passed test |
+| loss | `#ff5160` on dark, darker on light | A broken limit, a loss, a failed test |
 
-**Type:** Libre Franklin, self-hosted, 400 to 800. Fixed sizes: 2.75, 1.75, 1.19, 1 rem (smaller headings on phones). Numbers in columns use tabular figures.
+**Photo:** `img/market.webp` (Unsplash licence). It is clear only behind the name. Words sit on a layer that is 95% dark or more, so the chart never competes with them.
 
-**Motion:** one movement, 260 ms, when the method changes. It starts from what is on screen, and keyboard use and reduced motion skip it. Buttons shrink to 0.97 when pressed.
+**Type:** Anybody for headings, Anek Latin for text, both self-hosted and upright. The spare fonts are resized to match, so nothing jumps when the real ones load.
 
-**Rules:** no cards, no label above a heading, no icons. Colour never carries a meaning alone: a break also has a round end and a count. Options are real radio buttons, buttons and sliders. New sections use the same rules, rows and page width.
+**Motion:** every movement explains something: dots move because the picture changes, section borders are real price lines that draw as you scroll, crises play day by day. Only transform, opacity, clip-path and line drawing are animated. Hover effects need a real pointer. Reduced motion shows the end state at once.
+
+**Speed:** the dots are written into one image per frame, because 3,607 separate drawings took 19 ms and a frame has 16.
+
+**Rules:** no cards, no label above a heading, no icons, no "scroll down" hint. Colour never carries a meaning alone. Options are real radio buttons, buttons and sliders.

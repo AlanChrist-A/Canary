@@ -1,29 +1,17 @@
 // Draws the page from results/*.json. No framework and no build step.
 import { pnl, SCENARIOS } from "./shock.js";
+import { $, CR, crore, day, el, still, svg } from "./tools.js";
+import { edges, game, header, reveal, run, story, tape, word } from "./motion.js";
 
 const LIVE = "https://raw.githubusercontent.com/AlanChrist-A/Canary/main/docs/results/live/"; // public, so new forecasts appear by themselves
-const CR = 1e7; // 1 crore rupees
+const PLAIN = { // the same methods for people who do not know finance
+  M4: "Watches how wild recent days were, and expects rare big shocks", M6: "Invents 100,000 possible tomorrows, with rare big shocks", M5: "Replays past days, resized to today's mood",
+  M3: "Watches how wild recent days were, but expects no big shocks", M2: "Assumes losses follow a tidy average pattern", M1a: "Assumes tomorrow looks like the last year", M1b: "Assumes tomorrow looks like the last two years",
+};
 const NAMES = { // method code -> plain name
   M4: "EWMA, fat tails", M6: "Monte Carlo, fat tails", M5: "Filtered history", M3: "EWMA, bell curve",
   M2: "Bell curve", M1a: "Past 250 days", M1b: "Past 500 days",
 };
-const $ = (id) => document.getElementById(id); // short lookup
-const still = matchMedia("(prefers-reduced-motion: reduce)"); // the visitor asked for less movement
-const day = (iso, opts = { day: "numeric", month: "short", year: "numeric" }) => // 2020-03-12 -> 12 Mar 2020
-  new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { ...opts, timeZone: "UTC" });
-const crore = (inr, d = 2) => "₹" + (Math.abs(inr) / CR).toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d }) + " crore";
-
-function el(tag, props = {}, ...kids) { // make one HTML element
-  const e = Object.assign(document.createElement(tag), props);
-  e.append(...kids);
-  return e;
-}
-function svg(tag, attrs = {}, text = "") { // make one SVG element
-  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-  e.textContent = text;
-  return e;
-}
 async function json(url) { // download one JSON file
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
@@ -41,10 +29,11 @@ async function latest() {
   const m = f.methods.M4; // the chosen method
   const age = Math.floor((Date.now() - new Date(f.as_of + "T00:00:00Z")) / 864e5); // days since
   $("entry").replaceChildren(
-    el("p", { className: "entry-line" }, "On 99 trading days in 100, the fund should lose less than ", el("strong", {}, crore(m.var_99)), "."),
+    el("p", { className: "entry-line" }, "Latest answer: on 99 days in 100 it should lose less than ", el("strong", {}, crore(m.var_99)), "."),
     el("p", {}, `That is ${(100 * m.var_99 / f.nav_inr).toFixed(2)}% of its ${crore(f.nav_inr, 1)}. On the worst days, the average loss would be ${crore(m.es_975)}.`),
     el("p", { className: "stamp" }, `Forecast from the close of ${day(f.as_of)}.` + (age > 5 ? ` The ${age} days since include missed runs, and those stay blank.` : "")),
   );
+  $("end").textContent = `The next number is already written down: ${crore(m.var_99)}.`;
 }
 async function live() { // the last line of the book
   const text = await (await fetch(LIVE + "scores.csv")).text();
@@ -146,14 +135,30 @@ function wireBook() {
   $("prev").addEventListener("click", jump(-1));
   $("next").addEventListener("click", jump(1));
 }
-function results() { // the seven methods, both periods
-  const body = $("results").tBodies[0];
-  const mark = (ok) => el("td", { className: ok ? "pass" : "fail" }, ok ? "Passed" : "Failed");
+function results() { // the seven methods, one exam at a time
+  const body = $("results").tBodies[0], lanes = {};
   for (const m of Object.keys(NAMES)) {
-    const dev = D.breach[m].filter((i) => i < D.dev_days).length;
-    body.append(el("tr", { className: D.gate_dev[m] && D.gate_locked[m] ? "held" : "" }, el("th", { scope: "row" }, NAMES[m]),
-      el("td", { className: "n" }, String(dev)), mark(D.gate_dev[m]), el("td", { className: "n" }, String(D.breach[m].length - dev)), mark(D.gate_locked[m])));
+    const fill = el("i"), goal = el("u"), count = el("span"), mark = el("td");
+    lanes[m] = { fill, goal, count, mark };
+    body.append(el("tr", { className: D.gate_dev[m] && D.gate_locked[m] ? "held" : "" }, el("th", { scope: "row" }, el("b", {}, NAMES[m]), el("small", {}, PLAIN[m])),
+      el("td", {}, el("span", { className: "run" }, fill, goal, count)), mark));
   }
+  const exams = [["First exam, 2013 to 2024", false, 31], ["Final exam, 2025 to Nov 2026", true, 5]];
+  const show = ([, late, want]) => {
+    const n = (m) => D.breach[m].filter((i) => (i >= D.dev_days) === late).length, most = Math.max(...Object.keys(NAMES).map(n)) * 1.15;
+    for (const [m, l] of Object.entries(lanes)) {
+      const ok = (late ? D.gate_locked : D.gate_dev)[m];
+      l.fill.style.transform = `scaleX(${n(m) / most})`; l.goal.style.transform = `translateX(${100 * want / most}%)`;
+      l.count.textContent = n(m); l.mark.textContent = ok ? "Passed" : "Failed"; l.mark.className = ok ? "pass" : "fail";
+    }
+    $("exam-note").textContent = `The yellow mark is the target: ${want} breaks. Dark bars are the two methods that passed both exams.`;
+  };
+  exams.forEach((x, i) => {
+    const r = el("input", { type: "radio", name: "exam", checked: i === 0 });
+    r.addEventListener("change", () => show(x));
+    $("exam").append(el("label", {}, r, el("span", {}, x[0])));
+  });
+  show(exams[0]);
 }
 function ticks() { // one tick per broken limit, 2013 to 2024
   const t0 = Date.parse("2013-01-01"), span = Date.parse("2025-01-01") - t0;
@@ -163,39 +168,53 @@ function ticks() { // one tick per broken limit, 2013 to 2024
     $("ticks").append(el("p", {}, el("strong", {}, name), ` broke ${D.ml[m].length} times`), s);
   }
   $("ticks").append(el("p", { className: "axis" }, el("span", {}, "2013"), el("span", {}, "2024")));
+  reveal($("ticks"));
 }
 
 /* ---------- crises ---------- */
 function crises(S) {
   const W = Math.min($("crisis-chart").clientWidth || 760, 860), H = W < 500 ? 300 : 380, L = 46, R = 12, T = 14, B = 34, last = 205, floor = -28; // chart size in real pixels so labels stay readable on a phone, margins, longest crisis, lowest value
   const x = (d) => L + d / last * (W - L - R), y = (v) => T + (4 - v) / (4 - floor) * (H - T - B); // +4% at the top
-  const c = $("crisis-chart");
+  const c = $("crisis-chart"), path = (v) => "M" + v.map((q, i) => `${x(i).toFixed(1)} ${y(q).toFixed(1)}`).join("L");
   c.setAttribute("viewBox", `0 0 ${W} ${H}`);
   for (const v of [0, -5, -10, -15, -20, -25]) { // ruled lines
     c.append(svg("path", { class: v ? "rule" : "rule zero", d: `M${L} ${y(v)}H${W - R}` }), svg("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }, v ? `−${-v}%` : "0"));
   }
   for (const d of [0, 50, 100, 150, 200]) c.append(svg("text", { x: x(d), y: H - 10, "text-anchor": "middle" }, d ? `Day ${d}` : "Start"));
   const lim = -100 * S.var_99 / S.nav_inr; // one day's limit on the same scale
-  c.append(svg("path", { class: "limit", d: `M${L} ${y(lim)}H${W - R}` }), svg("text", { class: "lim", x: W - R, y: y(lim) + 15, "text-anchor": "end" }, "one-day limit"));
-  const lines = S.crises.map((k) => svg("path", { class: "line", d: "M" + k.path_pct.map((v, i) => `${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("L") }));
-  const dot = svg("circle", { class: "dot", r: 5 }), tag = svg("text", { class: "tag" });
-  c.append(...lines, dot, tag);
-  const choose = (n) => { // bring one crisis forward
-    const k = S.crises[n], low = Math.min(...k.path_pct), at = k.path_pct.indexOf(low);
-    lines.forEach((l, i) => l.classList.toggle("on", i === n));
-    c.insertBefore(lines[n], dot); // draw it on top
-    dot.setAttribute("cx", x(at)); dot.setAttribute("cy", y(low));
-    tag.setAttribute("x", x(at) + 12); tag.setAttribute("y", y(low) + 5); tag.textContent = `−${Math.abs(low).toFixed(1)}%`;
-    $("crisis-text").textContent = `${k.crisis}: down ${crore(k.worst_loss, 0)} at the lowest point, after ${at} trading days. The worst single day lost ${crore(k.worst_day_loss, 1)}, `
-      + `${(k.worst_day_loss / S.var_99).toFixed(1)} times today's one-day limit.`;
+  c.append(svg("path", { class: "limit", d: `M${L} ${y(lim)}H${W - R}` }), svg("text", { class: "lim", x: W - R, y: y(lim) + 15, "text-anchor": "end" }, "Canary's one-day line"));
+  const lines = S.crises.map((k) => svg("path", { class: "line", d: path(k.path_pct) }));
+  const hot = svg("path", { class: "line on" }), dot = svg("circle", { class: "dot", r: 7 }); // the chosen crisis is drawn day by day
+  c.append(...lines, hot, dot);
+  let frame, now = 0, first = true;
+  const at = (k, t) => { // everything as it stood t days in
+    const v = k.path_pct, i = Math.floor(t), y1 = i + 1 < v.length ? v[i] + (v[i + 1] - v[i]) * (t - i) : v[i];
+    hot.setAttribute("d", path(v.slice(0, i + 1)) + `L${x(t).toFixed(1)} ${y(y1).toFixed(1)}`);
+    dot.setAttribute("cx", x(t)); dot.setAttribute("cy", y(y1));
+    $("crisis-value").firstChild.textContent = `${crore(S.nav_inr * (1 + y1 / 100), 0)} left`;
+    $("crisis-value").lastChild.textContent = `Day ${i}, ${y1 < 0 ? "down" : "up"} ${Math.abs(y1).toFixed(1)}%`;
   };
+  $("crisis-value").append("", el("small"));
+  const choose = (n, move = true) => { // play one crisis from its first day
+    now = n;
+    const k = S.crises[n], low = Math.min(...k.path_pct), end = k.path_pct.length - 1;
+    cancelAnimationFrame(frame);
+    $("crisis-text").textContent = `${k.crisis}: down ${crore(k.worst_loss, 0)} at the lowest point, after ${k.path_pct.indexOf(low)} trading days. The worst single day lost ${crore(k.worst_day_loss, 1)}, `
+      + `${(k.worst_day_loss / S.var_99).toFixed(1)} times Canary's one-day line on ${day(S.as_of)}.`;
+    if (!move || still.matches) return at(k, end); // all at once
+    const t0 = performance.now(), long = 1200 + end * 12; // longer crises take a little longer
+    const step = (t) => { const p = Math.min(Math.max((t - t0) / long, 0), 1); at(k, p * end); if (p < 1) frame = requestAnimationFrame(step); };
+    frame = requestAnimationFrame(step);
+  };
+  $("replay").addEventListener("click", () => choose(now));
+  new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); if (first) choose(now); } }, { threshold: 0.4 }).observe(c); // plays when you arrive
   S.crises.forEach((k, n) => { // the list, ordinary radio buttons again
     const input = el("input", { type: "radio", name: "crisis", checked: n === 0 });
-    input.addEventListener("change", () => choose(n));
+    input.addEventListener("change", () => { first = false; choose(n); });
     const cut = k.crisis.lastIndexOf(" ");
     $("crisis-list").append(el("label", {}, input, el("span", {}, el("b", {}, k.crisis.slice(0, cut)), el("i", {}, k.crisis.slice(cut + 1)), el("em", {}, `−${(100 * k.worst_loss / S.nav_inr).toFixed(1)}%`))));
   });
-  choose(0);
+  choose(0, false);
 }
 
 /* ---------- shocks ---------- */
@@ -206,11 +225,12 @@ const SLIDERS = [ // key, label, range, step, unit, size of one unit in the form
 const signed = (v, unit = "") => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) + unit; // +5% or −5%
 function shocks(S) {
   const inputs = {};
-  const bars = {};
-  for (const name of ["India stocks", "US stocks", "US 10-year", "India bond"]) { // result rows
-    const bar = el("i"), val = el("td", { className: "n" });
-    bars[name] = [bar, val];
-    $("blocks").append(el("tr", {}, el("th", { scope: "row" }, name), el("td", { className: "bar" }, bar), val));
+  const groups = [["Indian shares", "India stocks", "india_eq_inr"], ["American shares", "US stocks", "us_eq_inr"], ["Indian government bonds", "India bond", "gsec_inr"], ["American government bonds", "US 10-year", "ust_inr"]];
+  for (const g of groups) { // one block of squares per type of holding, each square 1% of the fund
+    const own = Math.round(100 * S.sensitivities[g[2]] / S.nav_inr), val = el("span"), box = el("div", { ariaHidden: "true" });
+    for (let i = 0; i < own + 25; i++) box.append(el("i", { className: i < own ? "" : "none" })); // 25 spare places for gains
+    $("tiles").append(el("div", {}, el("p", {}, el("span", {}, g[0]), val), box));
+    g.push(own, val, [...box.children]);
   }
   const update = () => { // recompute everything from the sliders
     const move = {};
@@ -226,12 +246,15 @@ function shocks(S) {
     const flat = Math.abs(t) < 5e4; // rounds to zero
     $("total").textContent = flat ? "No change" : `${t < 0 ? "Lose" : "Gain"} ${crore(t, 1)}`;
     $("total").className = flat ? "" : t < 0 ? "down" : "up";
-    $("times").textContent = flat ? "Move a slider, or pick a ready-made shock." : `${(100 * Math.abs(t) / S.nav_inr).toFixed(1)}% of the fund, or ${(Math.abs(t) / S.var_99).toFixed(1)} times the one-day limit of ${crore(S.var_99)}.`;
-    const most = Math.max(20 * CR, ...Object.keys(bars).map((k) => Math.abs(p[k]))); // shared scale, at least 20 crore
-    for (const [k, [bar, val]] of Object.entries(bars)) {
-      bar.style.transform = `scaleX(${p[k] / most})`; // left for a loss, right for a gain
-      bar.className = p[k] < 0 ? "down" : "up";
-      val.textContent = signed(Number((p[k] / CR).toFixed(1)));
+    $("times").textContent = flat ? "Move a slider, or pick a ready-made shock." : `${(100 * Math.abs(t) / S.nav_inr).toFixed(1)}% of the fund, or ${(Math.abs(t) / S.var_99).toFixed(1)} times Canary's one-day line of ${crore(S.var_99)} on ${day(S.as_of)}.`;
+    for (const [, k, , own, val, tiles] of groups) {
+      const change = Math.round(100 * p[k] / S.nav_inr), edge = own + change; // squares lost or gained
+      tiles.forEach((t, i) => {
+        t.className = i < own ? (i >= edge ? "lost" : "") : i < edge ? "extra" : "none";
+        t.style.setProperty("--k", i < own ? own - i : i - own); // the ones at the end go first
+      });
+      val.textContent = Math.abs(p[k]) < 5e4 ? "no change" : `${p[k] < 0 ? "−" : "+"}${crore(p[k], 1)}`;
+      val.className = Math.abs(p[k]) < 5e4 ? "" : p[k] < 0 ? "down" : "up";
     }
     document.querySelectorAll("#presets button").forEach((b) => b.setAttribute("aria-pressed", String(SLIDERS.every(([key, , , , , size]) => Math.abs((b.move[key] ?? 0) - Number(inputs[key].input.value) * size) < 1e-9))));
   };
@@ -244,7 +267,7 @@ function shocks(S) {
     $("sliders").append(el("div", {}, el("label", { htmlFor: input.id }, label), out, input));
   }
   for (const [name, move] of [...Object.entries(SCENARIOS), ["Back to zero", {}]]) { // ready-made shocks
-    const b = el("button", { type: "button" }, name);
+    const b = el("button", { type: "button", className: "btn" }, name);
     b.move = move;
     b.addEventListener("click", () => {
       for (const [key, , , , , size] of SLIDERS) inputs[key].input.value = Math.round((move[key] ?? 0) / size);
@@ -256,8 +279,9 @@ function shocks(S) {
 }
 
 /* ---------- start ---------- */
+header(); word(); run();
 const fail = (id, text) => (e) => { console.error(e); $(id).textContent = text; }; // say what is missing, keep the rest working
 latest().catch(fail("entry", "The latest forecast could not be loaded. Reload the page to try again."));
 live().catch(fail("live", "The live record could not be loaded from GitHub."));
-json("results/days.json").then((d) => { D = d; build(); wireBook(); show(method); results(); ticks(); }).catch(fail("readout", "The record could not be loaded. Reload the page to try again."));
+json("results/days.json").then((d) => { D = d; build(); wireBook(); show(method); results(); ticks(); reveal($("rows").closest("table")); tape(d); edges(d); story(d); game(d); run(); }).catch(fail("readout", "The record could not be loaded. Reload the page to try again."));
 json("results/stress.json").then((s) => { crises(s); shocks(s); }).catch(fail("crisis-text", "The crisis results could not be loaded. Reload the page to try again."));
