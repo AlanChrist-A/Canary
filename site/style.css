@@ -68,7 +68,7 @@ nav a[aria-current] path, nav a:focus-visible path { stroke-dashoffset: 0; } /* 
 /* first screen */
 /* fills the screen, words at the bottom */
 .hero { min-height: 100svh; padding: var(--bar) 0 0; display: flex; flex-direction: column; justify-content: flex-end; isolation: isolate; overflow: clip; background: rgb(7 8 13 / .15); }
-h1 { display: flex; justify-content: center; margin-top: .2em; font-size: min(27.5vw, 56svh); line-height: .68; font-stretch: 72%; letter-spacing: -.02em; text-transform: uppercase; user-select: none; contain: layout; } /* the gap above leaves room for letters that stretch under the mouse */
+h1 { display: flex; justify-content: center; position: relative; top: .08em; margin-top: .2em; font-size: min(27.5vw, 56svh); line-height: .68; font-stretch: 72%; letter-spacing: -.02em; text-transform: uppercase; user-select: none; contain: layout; } /* the gap above leaves room for letters that stretch under the mouse; top lowers the name without moving the text below */
 h1 span { transform-origin: 50% 92%; animation: rise 900ms var(--out) backwards; } /* letters grow upwards from their feet */
 /* one letter after the other */
 h1 span:nth-child(2) { animation-delay: 60ms; } h1 span:nth-child(3) { animation-delay: 105ms; } h1 span:nth-child(4) { animation-delay: 165ms; } h1 span:nth-child(5) { animation-delay: 210ms; } h1 span:nth-child(6) { animation-delay: 270ms; }
